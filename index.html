@@ -221,6 +221,9 @@ async function unisciCat(i,dest){
   const vecchio=CAT.lista[i].n,nuovo=CAT.lista[dest].n;CAT.lista.splice(i,1);
   const n=await spostaRicette(vecchio,nuovo);if(filt.cat===vecchio)filt.cat=nuovo;await carica();render();toast("«"+vecchio+"» unita in «"+nuovo+"»"+(n?" ("+n+" ricette)":""));
 }
+async function togglePref(id){PREF.has(id)?PREF.delete(id):PREF.add(id);await A.kvSet("preferite",[...PREF]);}
+async function fotoUrl(r){if(!r.foto)return null;if(FOTOURL[r.foto])return FOTOURL[r.foto];const b=await A.fileGet(r.foto);if(!b)return null;return FOTOURL[r.foto]=URL.createObjectURL(b);}
+
 /* ---------- ricerca ---------- */
 function testoRicerca(r){return {t:norm(r.t),m:norm([catDi(r),(r.tag||[]).join(" "),(r.ing||[]).map(x=>x[0]).join(" ")].join(" ")),b:norm([r.s,(r.st||[]).join(" "),r.note].join(" "))};}
 function cerca(q,lista){
