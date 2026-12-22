@@ -1,5 +1,5 @@
 /* =========================================================
-   Ricettario — PDF delle ricette (jsPDF, caricato da vendor/ solo quando serve)
+   Quaderno di cucina — PDF delle ricette (jsPDF, caricato da vendor/ solo quando serve)
    - una ricetta: titolo, descrizione, dati, foto, ingredienti, procedimento, note
    - ricettario: copertina, indice con numeri di pagina, una ricetta per pagina
    ========================================================= */
@@ -88,17 +88,17 @@
   function ricetta(r) {
     return Promise.all([jspdf(), window.Archivio.fileGet(r.foto).then(immagine)]).then(function (x) {
       var doc = new x[0]({ unit: 'mm', format: 'a4' });
-      doc.setProperties({ title: t(r.t), author: 'Ricettario', creator: 'Ricettario (rupi7800-blip)' });
+      doc.setProperties({ title: t(r.t), author: 'Quaderno di cucina', creator: 'Quaderno di cucina (rupi7800-blip)' });
       scriviRicetta(doc, r, x[1]);
-      piedi(doc, 'Ricettario - ' + r.t);
+      piedi(doc, 'Quaderno di cucina - ' + r.t);
       return { blob: doc.output('blob'), nome: nomeFile(r.t) };
     });
   }
   function ricettario(lista, titolo) {
-    titolo = titolo || 'Il mio Ricettario';
+    titolo = titolo || 'Il mio quaderno di cucina';
     return jspdf().then(function (JsPDF) {
       var doc = new JsPDF({ unit: 'mm', format: 'a4' });
-      doc.setProperties({ title: t(titolo), author: 'Ricettario', creator: 'Ricettario (rupi7800-blip)' });
+      doc.setProperties({ title: t(titolo), author: 'Quaderno di cucina', creator: 'Quaderno di cucina (rupi7800-blip)' });
       // copertina
       doc.setFillColor.apply(doc, VERDE); doc.rect(0, 0, W, H, 'F');
       doc.setTextColor(243, 238, 227); doc.setFont('helvetica', 'bold'); doc.setFontSize(34); doc.text(doc.splitTextToSize(t(titolo), LARG), W / 2, 110, { align: 'center' });

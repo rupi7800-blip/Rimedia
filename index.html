@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ricettario</title>
+<title>Quaderno di cucina</title>
 <meta name="theme-color" content="#2F4A37">
-<meta name="description" content="Ricettario: scrivi, salva e importa le tue ricette (PDF, Word, Excel, JSON, Markdown, testo), crea PDF e backup in una cartella sul tuo dispositivo.">
+<meta name="description" content="Quaderno di cucina: scrivi, salva e importa le tue ricette di casa: cucina, tisane, detersivi, unguenti e preparati (PDF, Word, Excel, JSON, Markdown, testo), crea PDF e backup in una cartella sul tuo dispositivo.">
 <meta name="author" content="rupi7800-blip">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Ricettario">
+<meta name="apple-mobile-web-app-title" content="Quaderno di cucina">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -124,8 +124,8 @@ ol.steps{margin:0;padding-left:22px;display:grid;gap:8px}
 <body>
 <header>
   <div class="top">
-    <a class="logo" href="#ricette" aria-label="Ricettario, elenco ricette"><img src="logo.svg" alt=""><b>Ricettario</b></a>
-    <form class="hsearch" id="hsForm" role="search"><input id="hsIn" type="search" placeholder="Cerca nel ricettario…" aria-label="Cerca nel ricettario" autocomplete="off"><button aria-label="Cerca">🔎</button></form>
+    <a class="logo" href="#ricette" aria-label="Quaderno di cucina, elenco ricette"><img src="logo.svg" alt=""><b>Quaderno di cucina</b></a>
+    <form class="hsearch" id="hsForm" role="search"><input id="hsIn" type="search" placeholder="Cerca nel quaderno…" aria-label="Cerca nel quaderno" autocomplete="off"><button aria-label="Cerca">🔎</button></form>
     <span data-update-slot></span>
     <button class="hbtn p" data-a="backup-rapido" title="Backup">💾 <span>Backup</span></button>
   </div>
@@ -154,13 +154,14 @@ ol.steps{margin:0;padding-left:22px;display:grid;gap:8px}
 <script src="js/ia.js"></script>
 <script>
 /* =========================================================
-   Ricettario — app (autore: rupi7800-blip)
+   Quaderno di cucina — app (autore: rupi7800-blip)
    ========================================================= */
 const A=window.Archivio,F=window.Formati,IA=window.IstruzioniIA;
-const CATEGORIE=["Antipasti e snack","Primi","Secondi","Contorni e insalate","Piatti unici","Zuppe e minestre","Pane e lievitati","Pizze e torte salate","Dolci","Colazione e latticini","Conserve","Salse e condimenti","Brodi e basi","Bevande e tisane","Altro"];
+// categorie predefinite (personalizzabili dall'utente: nome, icona, ordine)
+const CAT_PRED=[["Antipasti e snack","🥨"],["Primi","🍝"],["Secondi","🍗"],["Contorni e insalate","🥗"],["Piatti unici","🍲"],["Zuppe e minestre","🥣"],["Pane e lievitati","🥖"],["Pizze e torte salate","🍕"],["Dolci","🍰"],["Colazione e latticini","🥛"],["Conserve","🫙"],["Salse e condimenti","🥫"],["Brodi e basi","🍜"],["Bevande e tisane","🍵"],["Detersivi e pulizia","🧽"],["Cosmetici e unguenti","🧴"],["Oli essenziali e preparati","🌿"],["Altro","📁"]];
 const DIFF=["Facile","Media","Impegnativa"];
 const ESIGENZE=["vegetariana","vegana","senza glutine","senza lattosio","leggera","economica","per bambini","senza forno"];
-const EMOJI="🍳 🥗 🍲 🍝 🍜 🍛 🍕 🥪 🌮 🥙 🥟 🥘 🍚 🍙 🥖 🍞 🥐 🥨 🧀 🥚 🥛 🧈 🍯 🫙 🥫 🍅 🥕 🥦 🧅 🧄 🥔 🍆 🌶️ 🫑 🥬 🥒 🌽 🍄 🫘 🌰 🥜 🍋 🍊 🍎 🍐 🍌 🍓 🫐 🍇 🍑 🍒 🥝 🥥 🍉 🍈 🥩 🍗 🍖 🥓 🐟 🦐 🦑 🐙 🍤 🍣 🍪 🍰 🎂 🧁 🍮 🍨 🍦 🥧 🍫 🍩 ☕ 🍵 🫖 🧃 🍷 🍹 🧉 🌿 🌸 🍀 ✨ ⭐ ❤️ 📒 🎄 🎃".split(" ");
+const EMOJI="🧽 🧴 🧼 🫧 🪣 🧺 🕯️ 🌿 🍃 🌼 🌸 🌻 🪻 🐝 💧 🧪 🫒 🪴 🍳 🥗 🍲 🍝 🍜 🍛 🍕 🥪 🌮 🥙 🥟 🥘 🍚 🍙 🥖 🍞 🥐 🥨 🧀 🥚 🥛 🧈 🍯 🫙 🥫 🍅 🥕 🥦 🧅 🧄 🥔 🍆 🌶️ 🫑 🥬 🥒 🌽 🍄 🫘 🌰 🥜 🍋 🍊 🍎 🍐 🍌 🍓 🫐 🍇 🍑 🍒 🥝 🥥 🍉 🍈 🥩 🍗 🍖 🥓 🐟 🦐 🦑 🐙 🍤 🍣 🍪 🍰 🎂 🧁 🍮 🍨 🍦 🥧 🍫 🍩 ☕ 🍵 🫖 🧃 🍷 🍹 🧉 🌿 🌸 🍀 ✨ ⭐ ❤️ 📒 🎄 🎃".split(" ");
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
@@ -170,17 +171,45 @@ async function copia(t){try{await navigator.clipboard.writeText(t);return true;}
 
 /* ---------- stato ---------- */
 const BASE=(window.RICETTE_BASE||[]).map(r=>Object.assign({base:true},r));
-let MIE=[],PREF=new Set(),IMP={mostraBase:true,titolo:"Il mio Ricettario",ordine:"auto"};
-let filt={q:"",cat:"tutte",orig:"tutte"};
+let MIE=[],PREF=new Set(),IMP={mostraBase:true,titolo:"Il mio quaderno di cucina",ordine:"auto"};
+let filt={q:"",cat:"tutte",orig:"tutte",tags:[]};
+let CAT={lista:[],mappa:{}},CATED=null;
 let ED=null,PEND=[],FOTOURL={};
-async function carica(){MIE=await A.tutte();PREF=new Set(await A.kvGet("preferite")||[]);IMP=Object.assign(IMP,await A.kvGet("impostazioni")||{});}
+async function carica(){MIE=await A.tutte();await caricaCategorie();PREF=new Set(await A.kvGet("preferite")||[]);IMP=Object.assign(IMP,await A.kvGet("impostazioni")||{});if(IMP.titolo==="Il mio Ricettario")IMP.titolo="Il mio quaderno di cucina";}
 const tutte=()=>MIE.slice().sort((a,b)=>(b.mod||0)-(a.mod||0)).concat(IMP.mostraBase?BASE:[]);
 const trova=id=>MIE.find(r=>r.id===id)||BASE.find(r=>r.id===id);
+/* ---------- categorie personalizzabili ---------- */
+// mappa: vecchio nome → nuovo (serve per le ricette di base, che sono in sola lettura, e per gli import)
+function catDi(r){let c=String(r&&r.cat||"").trim()||"Altro",g=0;while(CAT.mappa[c]&&g++<20)c=CAT.mappa[c];return c;}
+const catNomi=()=>CAT.lista.map(x=>x.n);
+const iconaCat=c=>(CAT.lista.find(x=>x.n===c)||{}).e||"📁";
+const conCat=r=>Object.assign({},r,{cat:catDi(r)});
+async function caricaCategorie(){
+  const v=await A.kvGet("categorie");CAT=v&&Array.isArray(v.lista)?{lista:v.lista,mappa:v.mappa||{}}:{lista:CAT_PRED.map(([n,e])=>({n,e})),mappa:{}};
+  let cambiato=!v;
+  // le categorie usate dalle ricette ma assenti dall'elenco vengono aggiunte in fondo
+  MIE.concat(BASE).forEach(r=>{const c=catDi(r);if(!CAT.lista.some(x=>x.n===c)){CAT.lista.push({n:c,e:"📁"});cambiato=true;}});
+  if(cambiato)await A.kvSet("categorie",CAT);
+}
+const salvaCategorie=()=>A.kvSet("categorie",CAT);
+// le mie ricette prendono il nome aggiornato della categoria (quelle di base lo leggono dalla mappa)
+async function spostaRicette(){const l=MIE.filter(r=>r.cat&&r.cat!==catDi(r));l.forEach(r=>r.cat=catDi(r));if(l.length)await A.salvaMolte(l);return l.length;}
+async function rinominaCat(i,nuovo){
+  nuovo=String(nuovo||"").trim();const vecchio=CAT.lista[i].n;if(!nuovo||nuovo===vecchio)return;
+  const esiste=CAT.lista.findIndex(x=>x.n.toLowerCase()===nuovo.toLowerCase());
+  if(esiste>=0&&esiste!==i){if(!confirm("La categoria «"+CAT.lista[esiste].n+"» esiste già. Unire «"+vecchio+"» in «"+CAT.lista[esiste].n+"»?"))return render();return unisciCat(i,esiste);}
+  CAT.lista[i].n=nuovo;delete CAT.mappa[nuovo];CAT.mappa[vecchio]=nuovo;Object.keys(CAT.mappa).forEach(k=>{if(CAT.mappa[k]===vecchio)CAT.mappa[k]=nuovo;});
+  await salvaCategorie();const n=await spostaRicette();if(filt.cat===vecchio)filt.cat=nuovo;await carica();render();toast("Categoria rinominata"+(n?": "+n+(n===1?" ricetta aggiornata":" ricette aggiornate"):""));
+}
+async function unisciCat(i,dest){
+  const vecchio=CAT.lista[i].n,nuovo=CAT.lista[dest].n;CAT.mappa[vecchio]=nuovo;Object.keys(CAT.mappa).forEach(k=>{if(CAT.mappa[k]===vecchio)CAT.mappa[k]=nuovo;});
+  CAT.lista.splice(i,1);await salvaCategorie();const n=await spostaRicette();if(filt.cat===vecchio)filt.cat=nuovo;await carica();render();toast("«"+vecchio+"» unita in «"+nuovo+"»"+(n?" ("+n+" ricette)":""));
+}
 async function togglePref(id){PREF.has(id)?PREF.delete(id):PREF.add(id);await A.kvSet("preferite",[...PREF]);}
 async function fotoUrl(r){if(!r.foto)return null;if(FOTOURL[r.foto])return FOTOURL[r.foto];const b=await A.fileGet(r.foto);if(!b)return null;return FOTOURL[r.foto]=URL.createObjectURL(b);}
 
 /* ---------- ricerca ---------- */
-function testoRicerca(r){return {t:norm(r.t),m:norm([r.cat,(r.tag||[]).join(" "),(r.ing||[]).map(x=>x[0]).join(" ")].join(" ")),b:norm([r.s,(r.st||[]).join(" "),r.note].join(" "))};}
+function testoRicerca(r){return {t:norm(r.t),m:norm([catDi(r),(r.tag||[]).join(" "),(r.ing||[]).map(x=>x[0]).join(" ")].join(" ")),b:norm([r.s,(r.st||[]).join(" "),r.note].join(" "))};}
 function cerca(q,lista){
   const parole=norm(q).split(" ").filter(w=>w.length>1&&!["di","da","con","per","la","il","le","lo","gli","un","una","e","ed","al","alla","del","della","senza"].includes(w));
   if(!parole.length)return lista;
@@ -216,23 +245,30 @@ function ordina(l,ord){
 /* ---------- viste ---------- */
 const V={};
 function scheda(r){
-  return `<a class="rc" href="#r/${encodeURIComponent(r.id)}"><div class="em" data-foto="${esc(r.foto||"")}">${esc(r.e||"🍽️")}</div><div style="min-width:0"><h3>${esc(r.t)}</h3>${r.s?`<div class="sub">${esc(r.s.length>90?r.s.slice(0,88)+"…":r.s)}</div>`:""}<div class="meta">${r.cat?`<span class="tag">${esc(r.cat)}</span>`:""}${r.tempo?`<span class="tag">⏱ ${esc(r.tempo)}</span>`:""}${r.diff?`<span class="tag">${esc(r.diff)}</span>`:""}${r.base?"":'<span class="tag mia">✍️ mia</span>'}${r.allegato?'<span class="tag">📎</span>':""}</div></div>${PREF.has(r.id)?'<span class="star" aria-label="preferita">★</span>':""}</a>`;
+  return `<a class="rc" href="#r/${encodeURIComponent(r.id)}"><div class="em" data-foto="${esc(r.foto||"")}">${esc(r.e||"🍽️")}</div><div style="min-width:0"><h3>${esc(r.t)}</h3>${r.s?`<div class="sub">${esc(r.s.length>90?r.s.slice(0,88)+"…":r.s)}</div>`:""}<div class="meta">${`<span class="tag">${esc(iconaCat(catDi(r))+" "+catDi(r))}</span>`}${r.tempo?`<span class="tag">⏱ ${esc(r.tempo)}</span>`:""}${r.diff?`<span class="tag">${esc(r.diff)}</span>`:""}${r.base?"":'<span class="tag mia">✍️ mia</span>'}${r.allegato?'<span class="tag">📎</span>':""}</div></div>${PREF.has(r.id)?'<span class="star" aria-label="preferita">★</span>':""}</a>`;
 }
 async function foto(){for(const el of document.querySelectorAll("[data-foto]")){const id=el.dataset.foto;if(!id)continue;const u=await fotoUrl({foto:id});if(u)el.innerHTML=`<img src="${u}" alt="">`;}}
 V.ricette=()=>{
   let l=tutte();
   if(filt.orig==="mie")l=l.filter(r=>!r.base);else if(filt.orig==="base")l=l.filter(r=>r.base);else if(filt.orig==="pref")l=l.filter(r=>PREF.has(r.id));
-  const perCat=l;if(filt.cat!=="tutte")l=l.filter(r=>(r.cat||"Altro")===filt.cat);
+  const perCat=l;if(filt.cat!=="tutte")l=l.filter(r=>catDi(r)===filt.cat);
+  // tag disponibili nella selezione attuale (prima del filtro per tag), dai più usati
+  const contaTag={};l.forEach(r=>(r.tag||[]).forEach(t=>contaTag[t]=(contaTag[t]||0)+1));
+  filt.tags=filt.tags.filter(t=>contaTag[t]);
+  const tagTutti=Object.keys(contaTag).sort((a,b)=>contaTag[b]-contaTag[a]||a.localeCompare(b,"it"));
+  const tagVisti=filt.tuttiTag?tagTutti:tagTutti.slice(0,14).concat(filt.tags.filter(t=>tagTutti.indexOf(t)>=14));
+  if(filt.tags.length)l=l.filter(r=>filt.tags.every(t=>(r.tag||[]).includes(t)));
   if(filt.q)l=cerca(filt.q,l);
   const ord=IMP.ordine||"auto";if(ord!=="auto")l=ordina(l,ord);else if(!filt.q)l=ordina(l,"recenti");
-  const cats=[...new Set(perCat.map(r=>r.cat||"Altro"))].sort((a,b)=>(CATEGORIE.indexOf(a)+1||99)-(CATEGORIE.indexOf(b)+1||99));
+  const cats=[...new Set(perCat.map(catDi))].sort((a,b)=>(catNomi().indexOf(a)+1||999)-(catNomi().indexOf(b)+1||999));
   const orig=[["tutte","Tutte"],["mie","✍️ Le mie ("+MIE.length+")"],["pref","★ Preferite ("+PREF.size+")"]].concat(IMP.mostraBase?[["base","📗 Di base ("+BASE.length+")"]]:[]);
   return `<div class="sec-head"><div><h1>📖 ${esc(IMP.titolo)}</h1><p>${MIE.length?MIE.length+(MIE.length===1?" ricetta tua":" ricette tue"):"Non hai ancora ricette tue"}${IMP.mostraBase?" e "+BASE.length+" ricette di base":""}.</p></div><div class="row"><a class="btn" href="#nuova">✍️ Nuova</a><a class="btn sec" href="#importa">📥 Importa</a></div></div>
-  ${!MIE.length?`<div class="panel"><h3>Inizia il tuo ricettario</h3><div class="row" style="margin-top:6px"><a class="btn soft" href="#nuova">✍️ Scrivi una ricetta</a><a class="btn soft" href="#importa">📥 Carica file (PDF, Word, Excel, JSON, MD, TXT)</a><a class="btn soft" href="#cerca">🔎 Fatti aiutare da un'IA</a></div></div>`:""}
+  ${!MIE.length?`<div class="panel"><h3>Inizia il tuo quaderno di cucina</h3><div class="row" style="margin-top:6px"><a class="btn soft" href="#nuova">✍️ Scrivi una ricetta</a><a class="btn soft" href="#importa">📥 Carica file (PDF, Word, Excel, JSON, MD, TXT)</a><a class="btn soft" href="#cerca">🔎 Fatti aiutare da un'IA</a></div></div>`:""}
   <div class="panel"><div class="row"><input class="inp" id="lq" type="search" placeholder="Cerca per nome, ingrediente, categoria, tag…" value="${esc(filt.q)}" autocomplete="off">${filt.q?'<button class="btn sm sec" data-a="lq-azzera">Azzera</button>':""}</div>
    <div class="row" style="margin-top:10px"><label for="ordina" class="hint" style="font-weight:700">Ordina per</label><select class="inp" id="ordina" style="flex:0 1 auto;width:auto;min-width:0;padding:7px 10px">${ORDINI.map(([k,n])=>`<option value="${k}" ${(IMP.ordine||"auto")===k?"selected":""}>${k==="auto"?(filt.q?"Più pertinenti":"Data: più recenti (automatico)"):n}</option>`).join("")}</select></div>
    <div class="chips">${orig.map(([k,n])=>`<button class="chip ${filt.orig===k?"on":""}" data-a="forig" data-v="${k}">${n}</button>`).join("")}</div>
-   <div class="chips"><button class="chip ${filt.cat==="tutte"?"on":""}" data-a="fcat" data-v="tutte">Tutte le categorie</button>${cats.map(c=>`<button class="chip ${filt.cat===c?"on":""}" data-a="fcat" data-v="${esc(c)}">${esc(c)} (${perCat.filter(r=>(r.cat||"Altro")===c).length})</button>`).join("")}</div></div>
+   <div class="chips"><button class="chip ${filt.cat==="tutte"?"on":""}" data-a="fcat" data-v="tutte">Tutte le categorie</button>${cats.map(c=>`<button class="chip ${filt.cat===c?"on":""}" data-a="fcat" data-v="${esc(c)}">${esc(iconaCat(c))} ${esc(c)} (${perCat.filter(r=>catDi(r)===c).length})</button>`).join("")}<a class="chip" href="#categorie" style="text-decoration:none;border-style:dashed">🏷️ Gestisci categorie</a></div>
+   ${tagTutti.length?`<div class="chips"><span class="hint" style="align-self:center;font-weight:700">Tag:</span>${tagVisti.map(t=>`<button class="chip ${filt.tags.includes(t)?"on":""}" data-a="ftag" data-v="${esc(t)}">#${esc(t)} (${contaTag[t]})</button>`).join("")}${tagTutti.length>14?`<button class="chip" data-a="ftag-tutti" style="border-style:dashed">${filt.tuttiTag?"Meno tag":"Tutti i tag ("+tagTutti.length+")"}</button>`:""}${filt.tags.length?'<button class="chip" data-a="ftag-azzera">✕ Togli i tag</button>':""}</div>`:""}</div>
   <div class="grid" id="lista">${l.map(scheda).join("")||`<div class="empty">Nessuna ricetta trovata.${filt.q?` <a href="#cerca" data-a="cerca-ia" data-v="${esc(filt.q)}">Chiedi a un'IA una ricetta per «${esc(filt.q)}»</a>`:""}</div>`}</div>`;
 };
 function porzNum(p){const m=String(p||"").match(/\d+/);return m?+m[0]:0;}
@@ -247,9 +283,9 @@ let SCALA={};
 V.r=id=>{
   const r=trova(id);if(!r)return `<div class="empty">Ricetta non trovata. <a href="#ricette">Torna alle ricette</a></div>`;
   const p0=porzNum(r.porz),p=SCALA[id]||p0,k=p0?p/p0:1;
-  const facts=[["Categoria",r.cat],["Porzioni",r.porz?(p0&&k!==1?p+" (originale "+r.porz+")":r.porz):""],["Tempo",r.tempo],["Difficoltà",r.diff]].filter(x=>x[1]);
+  const facts=[["Categoria",iconaCat(catDi(r))+" "+catDi(r)],["Porzioni",r.porz?(p0&&k!==1?p+" (originale "+r.porz+")":r.porz):""],["Tempo",r.tempo],["Difficoltà",r.diff]].filter(x=>x[1]);
   return `<div class="detail"><div class="acts"><a class="btn sm sec" href="#ricette">← Ricette</a></div>
-  <div class="hero"><div class="big">${esc(r.e||"🍽️")}</div><div style="flex:1;min-width:0"><h1>${esc(r.t)}</h1>${r.s?`<p style="color:var(--muted);margin:6px 0 0">${esc(r.s)}</p>`:""}<div class="meta">${r.base?'<span class="tag">📗 ricetta di base</span>':'<span class="tag mia">✍️ mia ricetta</span>'}${(r.tag||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div></div></div>
+  <div class="hero"><div class="big">${esc(r.e||"🍽️")}</div><div style="flex:1;min-width:0"><h1>${esc(r.t)}</h1>${r.s?`<p style="color:var(--muted);margin:6px 0 0">${esc(r.s)}</p>`:""}<div class="meta">${r.base?'<span class="tag">📗 ricetta di base</span>':'<span class="tag mia">✍️ mia ricetta</span>'}${(r.tag||[]).map(t=>`<button class="tag" style="cursor:pointer" data-a="vai-tag" data-v="${esc(t)}">#${esc(t)}</button>`).join("")}</div></div></div>
   ${r.foto?`<img class="photo" id="dFoto" alt="Foto di ${esc(r.t)}">`:""}
   ${facts.length?`<div class="facts">${facts.map(([a,b])=>`<div><b>${a}</b>${esc(b)}</div>`).join("")}</div>`:""}
   <div class="acts">
@@ -273,7 +309,8 @@ function nuovaBozza(base){return Object.assign({e:"🍳",t:"",s:"",cat:"",porz:"
 V.nuova=()=>{if(!ED||ED.id)ED={id:null,r:nuovaBozza(),incolla:""};return editor();};
 V.modifica=id=>{if(!ED||ED.id!==id){const r=MIE.find(x=>x.id===id);if(!r)return `<div class="empty">Ricetta non trovata.</div>`;ED={id,r:JSON.parse(JSON.stringify(r)),incolla:""};}return editor();};
 function editor(){
-  const r=ED.r,cats=[...new Set(CATEGORIE.concat(MIE.map(x=>x.cat).filter(Boolean)))];
+  const r=ED.r,catR=r.cat?catDi(r):"";if(catR&&!CAT.lista.some(x=>x.n===catR))CAT.lista.push({n:catR,e:"📁"});
+  const tagUsati=[...new Set(MIE.concat(BASE).flatMap(x=>x.tag||[]))].filter(t=>!(r.tag||[]).includes(t)).slice(0,40);
   return `<div class="sec-head"><div><h2>${ED.id?"✏️ Modifica ricetta":ED.pend!=null?"📥 Controlla la ricetta importata":"✍️ Nuova ricetta"}</h2><p>Solo il titolo è obbligatorio. Ingredienti: uno per riga, con la quantità dopo il segno | (es. «farina | 200 g»).</p></div></div>
   <details class="panel" ${ED.id||ED.pend!=null?"":""}><summary><b>📋 Incolla una ricetta e compila i campi</b></summary><div class="hint" style="margin-top:6px">Incolla un testo (da un sito, un messaggio, la risposta di un'IA): l'app riconosce titolo, ingredienti, procedimento e note.</div><textarea class="inp" id="eIncolla" style="margin-top:8px">${esc(ED.incolla||"")}</textarea><div class="acts"><button class="btn sm soft" data-a="e-compila">Compila i campi</button></div></details>
   <div class="panel">
@@ -281,14 +318,14 @@ function editor(){
     <div class="field" style="flex:1;margin:0"><label for="e-t">Titolo *</label><input class="inp" id="e-t" data-f="t" value="${esc(r.t)}" placeholder="Es. Torta di mele della nonna"></div></div>
    <details style="margin-top:8px"><summary class="hint" style="cursor:pointer">Scegli l'icona (o incollane una qui: <input id="eIconaIn" maxlength="8" style="width:70px;border:1px solid var(--line);border-radius:8px;padding:2px 6px" aria-label="Icona personalizzata">)</summary><div class="chips emo">${EMOJI.map(x=>`<button type="button" class="chip ${x===r.e?"on":""}" data-a="e-icona" data-v="${x}" aria-label="Icona ${x}">${x}</button>`).join("")}</div></details>
    <div class="field"><label for="e-s">Descrizione breve</label><input class="inp" id="e-s" data-f="s" value="${esc(r.s)}"></div>
-   <div class="two"><div class="field"><label for="e-cat">Categoria <span class="hint">(scegli o scrivine una)</span></label><input class="inp" id="e-cat" data-f="cat" list="catlist" value="${esc(r.cat)}"><datalist id="catlist">${cats.map(c=>`<option value="${esc(c)}">`).join("")}</datalist></div>
+   <div class="two"><div class="field"><label for="e-cat">Categoria <span class="hint">(<a href="#categorie">gestisci</a>)</span></label><select class="inp" id="e-cat" data-f="cat"><option value="">— scegli —</option>${CAT.lista.map(c=>`<option value="${esc(c.n)}" ${catR===c.n?"selected":""}>${esc(c.e)} ${esc(c.n)}</option>`).join("")}<option value="__nuova">➕ Nuova categoria…</option></select></div>
     <div class="field"><label for="e-porz">Porzioni</label><input class="inp" id="e-porz" data-f="porz" value="${esc(r.porz)}" placeholder="Es. 4"></div></div>
    <div class="two"><div class="field"><label for="e-tempo">Tempo</label><input class="inp" id="e-tempo" data-f="tempo" value="${esc(r.tempo)}" placeholder="Es. 1 h 20 min"></div>
     <div class="field"><label for="e-diff">Difficoltà</label><select class="inp" id="e-diff" data-f="diff"><option value="">—</option>${DIFF.map(d=>`<option ${r.diff===d?"selected":""}>${d}</option>`).join("")}</select></div></div>
    <div class="field"><label for="e-ing">Ingredienti <span class="hint">(uno per riga: nome | quantità)</span></label><textarea class="inp" id="e-ing" data-f="ing" style="min-height:150px" placeholder="farina 00 | 300 g&#10;uova | 3&#10;sale | q.b.">${esc((r.ing||[]).map(([n,q])=>q?n+" | "+q:n).join("\n"))}</textarea></div>
    <div class="field"><label for="e-st">Procedimento <span class="hint">(un passo per riga)</span></label><textarea class="inp" id="e-st" data-f="st" style="min-height:170px">${esc((r.st||[]).join("\n"))}</textarea></div>
    <div class="field"><label for="e-note">Note <span class="hint">(consigli, varianti, conservazione, allergeni)</span></label><textarea class="inp" id="e-note" data-f="note">${esc(r.note)}</textarea></div>
-   <div class="two"><div class="field"><label for="e-tag">Tag <span class="hint">(separati da virgola)</span></label><input class="inp" id="e-tag" data-f="tag" value="${esc((r.tag||[]).join(", "))}" placeholder="natale, veloce, nonna"></div>
+   <div class="two"><div class="field"><label for="e-tag">Tag <span class="hint">(separati da virgola)</span></label><input class="inp" id="e-tag" data-f="tag" value="${esc((r.tag||[]).join(", "))}" placeholder="natale, veloce, nonna">${tagUsati.length?`<div class="chips" style="margin-top:4px">${tagUsati.slice(0,16).map(t=>`<button type="button" class="chip" data-a="e-tag" data-v="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>`:""}</div>
     <div class="field"><label for="e-fonte">Fonte</label><input class="inp" id="e-fonte" data-f="fonte" value="${esc(r.fonte)}" placeholder="Libro, sito, persona…"></div></div>
    <div class="field"><label>Foto</label><div class="row"><img id="eFotoPrev" class="${r.foto||ED.fotoBlob?"":"hide"}" style="width:90px;height:90px;object-fit:cover;border-radius:12px;border:1px solid var(--line)" alt=""><label class="btn sm sec" style="cursor:pointer">📷 ${r.foto||ED.fotoBlob?"Cambia foto":"Aggiungi foto"}<input type="file" id="eFoto" accept="image/*" hidden></label>${r.foto||ED.fotoBlob?'<button type="button" class="btn sm danger" data-a="e-togli-foto">Togli foto</button>':""}</div></div>
    ${ED.allegato||r.allegato?`<div class="hint" style="margin-top:8px">📎 File originale collegato: ${esc((ED.allegato||r.allegato).nome)}</div>`:""}
@@ -296,7 +333,7 @@ function editor(){
 }
 function leggiEditor(){
   const r=ED.r;document.querySelectorAll("[data-f]").forEach(el=>{const k=el.dataset.f,v=el.value;
-    if(k==="ing")r.ing=F.righe(v).map(F.coppia);else if(k==="st")r.st=F.righe(v);else if(k==="tag")r.tag=v.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);else r[k]=v.trim();});
+    if(k==="ing")r.ing=F.righe(v).map(F.coppia);else if(k==="st")r.st=F.righe(v);else if(k==="tag")r.tag=v.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);else r[k]=v.trim();});if(r.cat==="__nuova")r.cat="";
   const i=$("#eIncolla");if(i)ED.incolla=i.value;
 }
 function ridimensiona(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error("foto")),"image/jpeg",.85);};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("Immagine non leggibile"));};img.src=u;});}
@@ -312,10 +349,27 @@ async function salvaEditor(){
   const torna=ED.pend!=null&&PEND.length?"importa":null;ED=null;await carica();
   toast(nuova?"Ricetta salvata":"Modifiche salvate");location.hash=torna||"r/"+encodeURIComponent(r.id);
 }
+/* ---------- categorie ---------- */
+V.categorie=()=>{
+  const tutteR=MIE.concat(BASE),conta=c=>tutteR.filter(r=>catDi(r)===c).length;
+  return `<div class="acts"><a class="btn sm sec" href="#ricette">← Ricette</a></div>
+  <div class="sec-head"><div><h2>🏷️ Categorie</h2><p>Rinomina, cambia icona, riordina, aggiungi o elimina le categorie. Le ricette seguono le modifiche; eliminando una categoria le sue ricette passano in «Altro».</p></div></div>
+  <div class="panel">${CAT.lista.map((c,i)=>`<div class="row" style="padding:6px 0;border-bottom:1px solid #EFE8DA;flex-wrap:nowrap">
+    <button class="btn sm sec" data-a="cat-icona" data-i="${i}" aria-label="Cambia icona di ${esc(c.n)}" style="font-size:20px;padding:4px 8px">${esc(c.e)}</button>
+    <input class="inp" data-cat-nome="${i}" value="${esc(c.n)}" aria-label="Nome della categoria" style="min-width:0">
+    <span class="hint" style="white-space:nowrap">${conta(c.n)}</span>
+    <button class="btn sm sec" data-a="cat-su" data-i="${i}" ${i?"":"disabled"} aria-label="Sposta su">↑</button><button class="btn sm sec" data-a="cat-giu" data-i="${i}" ${i<CAT.lista.length-1?"":"disabled"} aria-label="Sposta giù">↓</button>
+    ${c.n==="Altro"?'<span style="width:38px"></span>':`<button class="btn sm danger" data-a="cat-elimina" data-i="${i}" aria-label="Elimina ${esc(c.n)}">🗑️</button>`}</div>
+    ${CATED===i?`<div class="chips emo" style="padding:8px 0">${EMOJI.map(x=>`<button type="button" class="chip ${x===c.e?"on":""}" data-a="cat-scegli-icona" data-v="${x}" aria-label="Icona ${x}">${x}</button>`).join("")}</div>`:""}`).join("")}
+   <h4 class="sez">Nuova categoria</h4><div class="row"><button class="btn sm sec" data-a="cat-icona" data-i="nuova" style="font-size:20px;padding:4px 8px" aria-label="Icona della nuova categoria">${esc(filt.nuovaIcona||"📁")}</button><input class="inp" id="catNuova" placeholder="Es. Ricette della nonna, Saponi, Natale…"><button class="btn" data-a="cat-aggiungi">Aggiungi</button></div>
+   ${CATED==="nuova"?`<div class="chips emo" style="padding:8px 0">${EMOJI.map(x=>`<button type="button" class="chip" data-a="cat-scegli-icona" data-v="${x}">${x}</button>`).join("")}</div>`:""}
+   <div class="acts"><button class="btn sm sec" data-a="cat-predefinite">Aggiungi le categorie predefinite mancanti</button></div></div>`;
+};
+
 /* ---------- importazione ---------- */
 V.importa=()=>`<div class="sec-head"><div><h2>📥 Importa ricette</h2><p>Carica uno o più file: PDF, Word (.docx), Excel (.xlsx, .xls, .ods, .csv), JSON, Markdown (.md) o testo (.txt). Puoi anche incollare il testo di una o più ricette.</p></div></div>
   <div class="panel"><label class="drop" id="drop" style="display:block;cursor:pointer"><div style="font-size:30px">📄</div><b>Scegli i file o trascinali qui</b><div class="hint">pdf · docx · xlsx · xls · ods · csv · json · md · txt</div><input type="file" id="impFile" multiple accept=".pdf,.docx,.doc,.xlsx,.xls,.xlsm,.ods,.csv,.json,.md,.markdown,.txt,application/pdf,text/plain,application/json" hidden></label>
-   ${A.cartellaSupportata?`<div class="acts"><button class="btn sm sec" data-a="imp-cartella">📁 Importa dalla cartella «Ricettario/da-importare»</button></div>`:""}
+   ${A.cartellaSupportata?`<div class="acts"><button class="btn sm sec" data-a="imp-cartella">📁 Importa dalla cartella «da-importare»</button></div>`:""}
    <details style="margin-top:12px"><summary><b>📋 Incolla del testo</b></summary><textarea class="inp" id="impTesto" style="margin-top:8px" placeholder="Incolla qui una o più ricette. Per più ricette separale con una riga contenente solo ---"></textarea><div class="acts"><button class="btn sm soft" data-a="imp-testo">Leggi il testo</button></div></details>
    <div id="impStato"></div></div>
   ${PEND.length?`<div class="panel"><h3>Da controllare e salvare (${PEND.length})</h3><div class="hint">Togli la spunta a quelle che non vuoi (verranno scartate). «Controlla» apre la ricetta per correggerla prima di salvarla.</div>
@@ -329,7 +383,7 @@ async function importaFile(files,cartella){
     const file=x.file||x;
     try{
       const res=await F.leggiFile(file);
-      if(res.backup){if(confirm(file.name+" è un backup del Ricettario con "+res.backup.ricette.length+" ricette. Vuoi ripristinarlo (le ricette vengono aggiunte o aggiornate)?")){const k=await A.ripristina(res.backup,"unisci");await carica();toast(k+" ricette ripristinate");}continue;}
+      if(res.backup){if(confirm(file.name+" è un backup del Quaderno di cucina con "+res.backup.ricette.length+" ricette. Vuoi ripristinarlo (le ricette vengono aggiunte o aggiornate)?")){const k=await A.ripristina(res.backup,"unisci");await carica();toast(k+" ricette ripristinate");}continue;}
       const all=res.originale?{nome:file.name,tipo:file.type||"",blob:file}:null;
       (res.ricette||[]).forEach(r=>{PEND.push({r:nuovaBozza(r),sel:true,src:file.name,allegato:res.ricette.length===1?all:all&&{...all},cartella:x.file?x:null});n++;});
       if(!res.ricette||!res.ricette.length)errori.push(file.name+": nessuna ricetta riconosciuta");
@@ -349,15 +403,15 @@ async function salvaPendenti(){
 }
 /* ---------- cerca e istruzioni per l'IA ---------- */
 let RIC={cosa:"",ingredienti:"",persone:"",tempo:"",esigenze:[],difficolta:"",quante:1,solo:false,extra:"",modificato:false,testo:""};
-function promptRicerca(){return IA.ricerca(RIC,CATEGORIE);}
+function promptRicerca(){return IA.ricerca(RIC,catNomi());}
 V.cerca=()=>{
   const q=filt.q2||"",res=q?cerca(q,tutte()):[];
   if(!RIC.modificato)RIC.testo=promptRicerca();
-  return `<div class="sec-head"><div><h2>🔎 Cerca e chiedi all'IA</h2><p>Cerca tra le tue ricette oppure prepara le istruzioni da copiare in un'intelligenza artificiale: la risposta si importa nel ricettario.</p></div></div>
-  <div class="panel"><h3>Nel tuo ricettario</h3><form class="row" id="cForm"><input class="inp" id="cIn" type="search" value="${esc(q)}" placeholder="Es. zucchine, torta, natale…" autocomplete="off"><button class="btn">Cerca</button></form>
+  return `<div class="sec-head"><div><h2>🔎 Cerca e chiedi all'IA</h2><p>Cerca tra le tue ricette oppure prepara le istruzioni da copiare in un'intelligenza artificiale: la risposta si importa nel quaderno.</p></div></div>
+  <div class="panel"><h3>Nel tuo quaderno</h3><form class="row" id="cForm"><input class="inp" id="cIn" type="search" value="${esc(q)}" placeholder="Es. zucchine, torta, natale…" autocomplete="off"><button class="btn">Cerca</button></form>
    ${q?`<div class="hint" style="margin-top:8px">${res.length} ${res.length===1?"ricetta trovata":"ricette trovate"}</div><div class="grid">${res.slice(0,40).map(scheda).join("")}</div>`:""}</div>
   <div class="panel"><h3>🤖 Istruzioni da copiare in un'IA</h3><div class="hint">Compila quello che ti interessa: il testo qui sotto si aggiorna da solo. Copialo in ChatGPT, Claude, Gemini o un'altra IA, poi incolla la risposta nel riquadro in fondo.</div>
-   <div class="field"><label for="i-cosa">Cosa vuoi cucinare?</label><input class="inp" id="i-cosa" data-ric="cosa" value="${esc(RIC.cosa)}" placeholder="Es. un dolce per Natale, un primo veloce con le zucchine…"></div>
+   <div class="field"><label for="i-cosa">Cosa vuoi preparare?</label><input class="inp" id="i-cosa" data-ric="cosa" value="${esc(RIC.cosa)}" placeholder="Es. un dolce per Natale, un detersivo per i piatti, un unguento per le mani…"></div>
    <div class="field"><label for="i-ing">Ingredienti che hai</label><input class="inp" id="i-ing" data-ric="ingredienti" value="${esc(RIC.ingredienti)}" placeholder="Es. pane raffermo, uova, latte"></div>
    <label class="hint" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-ric="solo" ${RIC.solo?"checked":""}> Usa solo questi ingredienti</label>
    <div class="two"><div class="field"><label for="i-pers">Persone</label><input class="inp" id="i-pers" data-ric="persone" value="${esc(RIC.persone)}" placeholder="es. 4"></div><div class="field"><label for="i-tempo">Tempo massimo</label><input class="inp" id="i-tempo" data-ric="tempo" value="${esc(RIC.tempo)}" placeholder="es. 30 min"></div></div>
@@ -372,7 +426,7 @@ V.cerca=()=>{
 V.ia=id=>{
   const r=trova(id);if(!r)return `<div class="empty">Ricetta non trovata.</div>`;
   const az=filt.az||"varianti",a=IA.AZIONI[az];
-  const testo=IA.suRicetta(F.inMarkdown(r),az,filt.azv||"",CATEGORIE);
+  const testo=IA.suRicetta(F.inMarkdown(conCat(r)),az,filt.azv||"",catNomi());
   return `<div class="acts"><a class="btn sm sec" href="#r/${encodeURIComponent(id)}">← ${esc(r.t)}</a></div>
   <div class="sec-head"><div><h2>🤖 Istruzioni per l'IA</h2><p>Su: <b>${esc(r.t)}</b>. Scegli cosa chiedere, copia il testo in un'IA e incolla qui la risposta.</p></div></div>
   <div class="panel"><div class="chips" style="margin-top:0">${Object.entries(IA.AZIONI).map(([k,x])=>`<button class="chip ${az===k?"on":""}" data-a="ia-az" data-v="${k}">${esc(x.n)}</button>`).join("")}</div>
@@ -389,23 +443,24 @@ function rimediaVecchia(){try{return JSON.parse(localStorage.getItem("rimedia")|
 V.cartella=()=>{
   const c=CART;const vecchia=rimediaVecchia();
   return `<div class="sec-head"><div><h2>📁 Cartella, backup e PDF</h2><p>Dove sono salvate le tue ricette e come averne sempre una copia.</p></div></div>
-  <div class="panel"><h3>📁 Cartella del Ricettario</h3>
+  <div class="panel"><h3>📁 Cartella del Quaderno</h3>
    ${c.stato==="no"?`<div class="note info">Questo browser non permette alle app di creare cartelle sul dispositivo (succede su iPhone, iPad, Firefox e alcuni Android). Le ricette restano salvate nella memoria interna dell'app su questo dispositivo: usa il <b>Backup</b> qui sotto per averne una copia in un file. Da computer con Chrome o Edge puoi collegare una cartella.</div>`:
-    c.stato==="nessuna"?`<div class="hint">Scegli dove creare la cartella (per esempio Documenti): l'app crea <b>Ricettario</b> con dentro ricette (.json e .md), foto, originali, pdf, backup e da-importare. Ogni ricetta salvata viene scritta anche lì.</div><div class="acts"><button class="btn" data-a="cart-scegli">📁 Crea la cartella Ricettario</button></div>`:
+    c.stato==="nessuna"?`<div class="hint">Scegli dove creare la cartella (per esempio Documenti): l'app crea <b>Quaderno di cucina</b> con dentro ricette (.json e .md), foto, originali, pdf, backup e da-importare. Ogni ricetta salvata viene scritta anche lì.</div><div class="acts"><button class="btn" data-a="cart-scegli">📁 Crea la cartella Ricettario</button></div>`:
     c.stato==="permesso"?`<div class="stato">⚠️ Cartella <b>${esc(c.nome)}</b> collegata, ma il browser chiede di nuovo il permesso.</div><div class="acts"><button class="btn" data-a="cart-permesso">Consenti l'accesso</button><button class="btn sec" data-a="cart-scollega">Scollega</button></div>`:
     `<div class="stato">✅ Le ricette vengono salvate anche nella cartella <b>${esc(c.nome)}</b>.</div><div class="acts"><button class="btn sec" data-a="cart-sync">🔄 Riscrivi tutto nella cartella</button><button class="btn sec" data-a="imp-cartella">📥 Importa da «da-importare»</button><button class="btn sec" data-a="cart-scegli">Cambia cartella</button><button class="btn sec" data-a="cart-scollega">Scollega</button></div>`}
    <div class="hint" style="margin-top:8px">In ogni caso le ricette sono salvate nella memoria interna dell'app (non escono dal dispositivo).</div></div>
   <div class="panel"><h3>💾 Backup</h3><div class="hint">Un unico file .json con tutte le tue ricette, le foto, i file originali e le preferite. Tienilo al sicuro (per esempio su Drive o una chiavetta).</div>
    <div class="acts"><button class="btn" data-a="bk-scarica">⬇️ Scarica il backup</button>${c.stato==="ok"||c.stato==="permesso"?'<button class="btn sec" data-a="bk-cartella">💾 Salva il backup nella cartella</button>':""}<label class="btn sec" style="cursor:pointer">⬆️ Ripristina da un backup<input type="file" id="bkFile" accept=".json,application/json" hidden></label></div>
    ${IMP.ultimoBackup?`<div class="hint" style="margin-top:8px">Ultimo backup: ${new Date(IMP.ultimoBackup).toLocaleString("it-IT")}</div>`:`<div class="hint" style="margin-top:8px">Non hai ancora fatto un backup.</div>`}</div>
-  <div class="panel"><h3>📄 PDF del ricettario</h3><div class="hint">Un unico PDF con copertina, indice e una ricetta per pagina.</div>
+  <div class="panel"><h3>📄 PDF del quaderno</h3><div class="hint">Un unico PDF con copertina, indice e una ricetta per pagina.</div>
    <div class="field"><label for="pdfTit">Titolo</label><input class="inp" id="pdfTit" value="${esc(IMP.titolo)}"></div>
    <div class="acts"><button class="btn" data-a="pdf-tutto" data-v="mie">📄 Le mie ricette (${MIE.length})</button><button class="btn sec" data-a="pdf-tutto" data-v="pref">★ Preferite (${PREF.size})</button><button class="btn sec" data-a="pdf-tutto" data-v="tutte">Tutte (${tutte().length})</button></div><div id="pdfStato"></div></div>
   <div class="panel"><h3>⚙️ Impostazioni</h3>
    <label class="hint" style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" data-a="imp-base" ${IMP.mostraBase?"checked":""}> Mostra le ${BASE.length} ricette di base</label>
-   <div class="acts"><button class="btn sm sec" data-a="imp-titolo">Usa il titolo qui sopra come nome del ricettario</button></div></div>
+   <div class="acts"><a class="btn sm sec" href="#categorie">🏷️ Gestisci le categorie</a></div>
+   <div class="acts"><button class="btn sm sec" data-a="imp-titolo">Usa il titolo qui sopra come nome del quaderno</button></div></div>
   ${vecchia?`<div class="panel"><h3>🗂️ Dati della vecchia app Rimedia</h3><div class="hint">Le tue ricette scritte in Rimedia sono state importate. Gli altri dati della vecchia app (dispensa, spesa, idee, appunti) non sono più usati ma non sono stati cancellati: puoi scaricarli.</div><div class="acts"><button class="btn sm sec" data-a="rimedia-scarica">⬇️ Scarica i dati di Rimedia</button><button class="btn sm sec" data-a="rimedia-reimporta">Importa di nuovo le ricette di Rimedia</button></div></div>`:""}
-  <p class="hint" style="text-align:center;margin-top:20px">Ricettario · autore: rupi7800-blip · solo uso privato</p>`;
+  <p class="hint" style="text-align:center;margin-top:20px">Quaderno di cucina · autore: rupi7800-blip · solo uso privato</p>`;
 };
 async function backupScarica(){toast("Preparo il backup…");const b=await A.creaBackup(),nome=A.nomeBackup();scarica(new Blob([JSON.stringify(b)],{type:"application/json"}),nome);IMP.ultimoBackup=Date.now();await A.kvSet("impostazioni",IMP);toast("Backup scaricato: "+nome,3500);}
 async function backupCartella(){
@@ -418,9 +473,9 @@ function rotta(){const h=decodeURIComponent(location.hash.slice(1)||"ricette");c
 function render(){
   const [v,arg]=rotta(),fn=V[v]||V.ricette;
   $("#app").innerHTML=fn(arg);
-  const on=V[v]?(v==="r"||v==="ia"||v==="modifica"?"ricette":v):"ricette";
+  const on=V[v]?(v==="r"||v==="ia"||v==="modifica"||v==="categorie"?"ricette":v):"ricette";
   document.querySelectorAll("#nav a,#tabbar a").forEach(a=>a.classList.toggle("on",a.dataset.v===on));
-  const r=v==="r"||v==="ia"?trova(arg):null;document.title=r?r.t+" · Ricettario":"Ricettario";
+  const r=v==="r"||v==="ia"?trova(arg):null;document.title=r?r.t+" · Quaderno di cucina":"Quaderno di cucina";
   bind(v,arg);foto();
   if(v==="r"&&r&&r.foto)fotoUrl(r).then(u=>{const im=$("#dFoto");if(im&&u)im.src=u;});
   if(v==="modifica"||v==="nuova"){if(ED&&ED.fotoBlob){const im=$("#eFotoPrev");im.src=URL.createObjectURL(ED.fotoBlob);}else if(ED&&ED.r.foto&&!ED.togliFoto)fotoUrl(ED.r).then(u=>{const im=$("#eFotoPrev");if(im&&u)im.src=u;});}
@@ -428,6 +483,9 @@ function render(){
 window.addEventListener("hashchange",()=>{const [v]=rotta();if(v!=="nuova"&&v!=="modifica")ED=null;render();window.scrollTo(0,0);});
 function bind(v){
   const os=$("#ordina");if(os)os.onchange=async()=>{IMP.ordine=os.value;await A.kvSet("impostazioni",IMP);render();};
+  document.querySelectorAll("[data-cat-nome]").forEach(el=>el.onchange=()=>rinominaCat(+el.dataset.catNome,el.value));
+  const cn=$("#catNuova");if(cn)cn.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();document.querySelector('[data-a="cat-aggiungi"]').click();}};
+  const ec=$("#e-cat");if(ec)ec.onchange=async()=>{if(ec.value!=="__nuova")return;const n=(prompt("Nome della nuova categoria:")||"").trim();if(!n){ec.value=ED.r.cat?catDi(ED.r):"";return;}leggiEditor();if(!CAT.lista.some(x=>x.n.toLowerCase()===n.toLowerCase())){CAT.lista.push({n,e:"📁"});await salvaCategorie();}ED.r.cat=(CAT.lista.find(x=>x.n.toLowerCase()===n.toLowerCase())||{n}).n;render();toast("Categoria «"+ED.r.cat+"» aggiunta: puoi cambiarle icona in Categorie");};
   const lq=$("#lq");if(lq)lq.oninput=e=>{filt.q=e.target.value;const pos=e.target.selectionStart;render();const n=$("#lq");n.focus();n.setSelectionRange(pos,pos);};
   const cf=$("#cForm");if(cf)cf.onsubmit=e=>{e.preventDefault();filt.q2=$("#cIn").value.trim();if(filt.q2&&!RIC.cosa){RIC.cosa=filt.q2;}render();};
   document.querySelectorAll("[data-ric]").forEach(el=>{const ev=el.tagName==="SELECT"||el.type==="checkbox"?"onchange":"oninput";el[ev]=()=>{RIC[el.dataset.ric]=el.type==="checkbox"?el.checked:el.value;const t=$("#i-testo");if(!RIC.modificato&&t){RIC.testo=promptRicerca();t.value=RIC.testo;}};});
@@ -435,7 +493,7 @@ function bind(v){
   const iav=$("#iaV");if(iav)iav.onchange=()=>{filt.azv=iav.value;render();};
   const imp=$("#impFile");if(imp)imp.onchange=e=>{const f=[...e.target.files];e.target.value="";if(f.length)importaFile(f);};
   const dr=$("#drop");if(dr){dr.ondragover=e=>{e.preventDefault();dr.classList.add("over");};dr.ondragleave=()=>dr.classList.remove("over");dr.ondrop=e=>{e.preventDefault();dr.classList.remove("over");const f=[...e.dataTransfer.files];if(f.length)importaFile(f);};}
-  const bk=$("#bkFile");if(bk)bk.onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const j=JSON.parse(await f.text());const x=F.daJSON(j);if(!x.backup){toast("Non è un backup del Ricettario: usa Importa");return;}const sost=confirm("Vuoi SOSTITUIRE tutte le ricette attuali con quelle del backup?\nOK = sostituisci · Annulla = aggiungi e aggiorna senza cancellare");if(sost&&MIE.length){toast("Prima salvo una copia delle ricette attuali…");const cp=await A.creaBackup();scarica(new Blob([JSON.stringify(cp)],{type:"application/json"}),"ricettario-prima-del-ripristino.json");}const n=await A.ripristina(x.backup,sost?"sostituisci":"unisci");await carica();render();toast(n+" ricette ripristinate");}catch(err){toast("Backup non valido: "+(err.message||err));}};
+  const bk=$("#bkFile");if(bk)bk.onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const j=JSON.parse(await f.text());const x=F.daJSON(j);if(!x.backup){toast("Non è un backup del Quaderno di cucina: usa Importa");return;}const sost=confirm("Vuoi SOSTITUIRE tutte le ricette attuali con quelle del backup?\nOK = sostituisci · Annulla = aggiungi e aggiorna senza cancellare");if(sost&&MIE.length){toast("Prima salvo una copia delle ricette attuali…");const cp=await A.creaBackup();scarica(new Blob([JSON.stringify(cp)],{type:"application/json"}),"ricettario-prima-del-ripristino.json");}const n=await A.ripristina(x.backup,sost?"sostituisci":"unisci");await carica();render();toast(n+" ricette ripristinate");}catch(err){toast("Backup non valido: "+(err.message||err));}};
   const ef=$("#eFoto");if(ef)ef.onchange=async e=>{const f=e.target.files[0];if(!f)return;leggiEditor();try{ED.fotoBlob=await ridimensiona(f);ED.togliFoto=false;render();}catch(err){toast(err.message);}};
   const ei=$("#eIconaIn");if(ei)ei.oninput=()=>{const v=ei.value.trim();if(v){ED.r.e=[...v].slice(0,4).join("");$("#eIcona").textContent=ED.r.e;}};
 }
@@ -445,14 +503,25 @@ document.addEventListener("click",async e=>{
   try{
   if(a==="forig"){filt.orig=el.dataset.v;render();}
   else if(a==="fcat"){filt.cat=el.dataset.v;render();}
+  else if(a==="ftag"){const t=el.dataset.v;filt.tags=filt.tags.includes(t)?filt.tags.filter(x=>x!==t):filt.tags.concat(t);render();}
+  else if(a==="ftag-tutti"){filt.tuttiTag=!filt.tuttiTag;render();}
+  else if(a==="ftag-azzera"){filt.tags=[];render();}
+  else if(a==="vai-tag"){filt.tags=[el.dataset.v];filt.cat="tutte";filt.q="";location.hash="ricette";}
+  else if(a==="e-tag"){const i=$("#e-tag");const l=i.value.split(",").map(x=>x.trim()).filter(Boolean);if(!l.includes(el.dataset.v))l.push(el.dataset.v);i.value=l.join(", ");el.remove();}
+  else if(a==="cat-icona"){const v=el.dataset.i==="nuova"?"nuova":+el.dataset.i;CATED=CATED===v?null:v;render();}
+  else if(a==="cat-scegli-icona"){if(CATED==="nuova")filt.nuovaIcona=el.dataset.v;else if(CATED!=null){CAT.lista[CATED].e=el.dataset.v;await salvaCategorie();}CATED=null;render();}
+  else if(a==="cat-su"||a==="cat-giu"){const i=+el.dataset.i,j=a==="cat-su"?i-1:i+1;if(j<0||j>=CAT.lista.length)return;[CAT.lista[i],CAT.lista[j]]=[CAT.lista[j],CAT.lista[i]];CATED=null;await salvaCategorie();render();}
+  else if(a==="cat-elimina"){const i=+el.dataset.i,c=CAT.lista[i],n=MIE.concat(BASE).filter(r=>catDi(r)===c.n).length;if(!confirm("Eliminare la categoria «"+c.n+"»?"+(n?" Le sue "+n+" ricette passano in «Altro».":"")))return;if(!CAT.lista.some(x=>x.n==="Altro"))CAT.lista.push({n:"Altro",e:"📁"});await unisciCat(i,CAT.lista.findIndex(x=>x.n==="Altro"));}
+  else if(a==="cat-aggiungi"){const n=($("#catNuova").value||"").trim();if(!n){toast("Scrivi il nome della categoria");return;}if(CAT.lista.some(x=>x.n.toLowerCase()===n.toLowerCase())){toast("Questa categoria esiste già");return;}CAT.lista.splice(Math.max(0,CAT.lista.findIndex(x=>x.n==="Altro")),0,{n,e:filt.nuovaIcona||"📁"});filt.nuovaIcona="";CATED=null;await salvaCategorie();render();toast("Categoria «"+n+"» aggiunta");}
+  else if(a==="cat-predefinite"){let k=0;CAT_PRED.forEach(([n,e])=>{if(!CAT.lista.some(x=>x.n===n)&&!CAT.mappa[n]){CAT.lista.push({n,e});k++;}});await salvaCategorie();render();toast(k?k+" categorie aggiunte":"Ci sono già tutte");}
   else if(a==="lq-azzera"){filt.q="";render();}
   else if(a==="cerca-ia"){RIC.cosa=el.dataset.v;RIC.modificato=false;}
   else if(a==="pref"){await togglePref(id);render();}
   else if(a==="porz"){const r=trova(id),p0=porzNum(r.porz);SCALA[id]=Math.max(1,(SCALA[id]||p0)+(+el.dataset.v));render();}
   else if(a==="copia-mod"){const r=trova(id),c=JSON.parse(JSON.stringify(r));delete c.id;delete c.base;c.note=(c.note?c.note+"\n":"")+"Copiata dal ricettario di base.";ED={id:null,r:nuovaBozza(c),incolla:"",keep:true};location.hash="nuova";}
-  else if(a==="pdf"){toast("Creo il PDF…");const r=trova(id),x=await PdfRicette.ricetta(r);scarica(x.blob,x.nome);const dove=await A.scriviIn("pdf",x.nome,x.blob).catch(()=>null);toast(dove?"PDF scaricato e salvato in "+dove:"PDF scaricato",3500);}
-  else if(a==="esporta-md"){const r=trova(id);scarica(new Blob([F.inMarkdown(r)],{type:"text/markdown"}),A.slug(r.t)+".md");}
-  else if(a==="copia-testo"){const ok=await copia(F.inMarkdown(trova(id)));toast(ok?"Ricetta copiata":"Copia non riuscita");}
+  else if(a==="pdf"){toast("Creo il PDF…");const r=trova(id),x=await PdfRicette.ricetta(conCat(r));scarica(x.blob,x.nome);const dove=await A.scriviIn("pdf",x.nome,x.blob).catch(()=>null);toast(dove?"PDF scaricato e salvato in "+dove:"PDF scaricato",3500);}
+  else if(a==="esporta-md"){const r=trova(id);scarica(new Blob([F.inMarkdown(conCat(r))],{type:"text/markdown"}),A.slug(r.t)+".md");}
+  else if(a==="copia-testo"){const ok=await copia(F.inMarkdown(conCat(trova(id))));toast(ok?"Ricetta copiata":"Copia non riuscita");}
   else if(a==="originale"){const r=trova(id),b=await A.fileGet(r.allegato.id);if(!b){toast("File originale non trovato");return;}const u=URL.createObjectURL(b);if(/pdf|image|text/.test(b.type||r.allegato.tipo))window.open(u,"_blank");else scarica(b,r.allegato.nome);}
   else if(a==="elimina"){const r=trova(id);if(!confirm("Eliminare «"+r.t+"»? Non si può annullare (se hai un backup puoi recuperarla)."))return;await A.elimina(id);PREF.delete(id);await A.kvSet("preferite",[...PREF]);await carica();toast("Ricetta eliminata");location.hash="ricette";}
   else if(a==="e-icona"){ED.r.e=el.dataset.v;$("#eIcona").textContent=el.dataset.v;document.querySelectorAll('[data-a="e-icona"]').forEach(b=>b.classList.toggle("on",b===el));}
@@ -483,9 +552,9 @@ document.addEventListener("click",async e=>{
   else if(a==="cart-permesso"){const h=await A.cartellaPronta(true);await statoCartella();render();toast(h?"Accesso consentito":"Permesso non concesso");}
   else if(a==="cart-sync"){const n=await A.sincronizzaTutto();toast(n+" ricette scritte nella cartella");}
   else if(a==="cart-scollega"){if(!confirm("Scollegare la cartella? I file già scritti restano dove sono."))return;await A.scollegaCartella();await statoCartella();render();}
-  else if(a==="pdf-tutto"){const v=el.dataset.v;let l=v==="mie"?MIE.slice():v==="pref"?tutte().filter(r=>PREF.has(r.id)):tutte();if(!l.length){toast("Nessuna ricetta da mettere nel PDF");return;}l.sort((x,y)=>(CATEGORIE.indexOf(x.cat)+1||99)-(CATEGORIE.indexOf(y.cat)+1||99)||x.t.localeCompare(y.t,"it"));const st=$("#pdfStato");st.innerHTML='<div class="loading"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Creo il PDF di '+l.length+' ricette…</div>';const x=await PdfRicette.ricettario(l,$("#pdfTit").value.trim()||IMP.titolo);scarica(x.blob,x.nome);const dove=await A.scriviIn("pdf",x.nome,x.blob).catch(()=>null);st.innerHTML=`<div class="note tip">✅ PDF creato (${l.length} ricette)${dove?" e salvato in "+esc(dove):""}.</div>`;}
+  else if(a==="pdf-tutto"){const v=el.dataset.v;let l=v==="mie"?MIE.slice():v==="pref"?tutte().filter(r=>PREF.has(r.id)):tutte();if(!l.length){toast("Nessuna ricetta da mettere nel PDF");return;}l=l.map(conCat).sort((x,y)=>(catNomi().indexOf(x.cat)+1||999)-(catNomi().indexOf(y.cat)+1||999)||x.t.localeCompare(y.t,"it"));const st=$("#pdfStato");st.innerHTML='<div class="loading"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Creo il PDF di '+l.length+' ricette…</div>';const x=await PdfRicette.ricettario(l,$("#pdfTit").value.trim()||IMP.titolo);scarica(x.blob,x.nome);const dove=await A.scriviIn("pdf",x.nome,x.blob).catch(()=>null);st.innerHTML=`<div class="note tip">✅ PDF creato (${l.length} ricette)${dove?" e salvato in "+esc(dove):""}.</div>`;}
   else if(a==="imp-base"){IMP.mostraBase=el.checked;await A.kvSet("impostazioni",IMP);if(!IMP.mostraBase&&filt.orig==="base")filt.orig="tutte";render();}
-  else if(a==="imp-titolo"){IMP.titolo=$("#pdfTit").value.trim()||"Il mio Ricettario";await A.kvSet("impostazioni",IMP);toast("Nome del ricettario aggiornato");}
+  else if(a==="imp-titolo"){IMP.titolo=$("#pdfTit").value.trim()||"Il mio quaderno di cucina";await A.kvSet("impostazioni",IMP);toast("Nome del ricettario aggiornato");}
   else if(a==="rimedia-scarica"){scarica(new Blob([JSON.stringify({app:"rimedia",tipo:"archivio",data:rimediaVecchia()},null,1)],{type:"application/json"}),"rimedia-dati-archivio.json");}
   else if(a==="rimedia-reimporta"){const n=await migraRimedia(true);toast(n?n+" ricette importate da Rimedia":"Nessuna ricetta di Rimedia da importare");}
   }catch(err){console.error(err);toast("⚠️ "+(err&&err.message||err),4500);const s=$("#impStato");if(s&&/^imp/.test(a))s.innerHTML="";}
@@ -512,6 +581,6 @@ async function migraRimedia(forza){
   render();
 })();
 </script>
-<script src="aggiornamenti.js" data-version="3.1.0"></script>
+<script src="aggiornamenti.js" data-version="3.2.0"></script>
 </body>
 </html>

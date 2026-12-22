@@ -1,4 +1,4 @@
-// Ricettario — test end-to-end (Playwright). Uso: node test/e2e.js [cartella-del-progetto] [cartella-output]
+// Quaderno di cucina — test end-to-end (Playwright). Uso: node test/e2e.js [cartella-del-progetto] [cartella-output]
 // Avvia un server statico, prova migrazione, editor, porzioni, PDF, importazione di tutti i formati,
 // cartella (simulata con la memoria privata del browser), backup/ripristino, ricerca e istruzioni per l'IA.
 const { chromium } = require('playwright');
@@ -68,13 +68,13 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   check(st.mie === 2 && st.titoli.includes('Torta della nonna') && st.titoli.includes('Tisana mia'), 'ricette di Rimedia importate (nota esclusa): ' + st.titoli.join(', '));
   check(st.pref.includes('b-r1'), 'preferita di Rimedia mantenuta (Panzanella)');
   check(await p.evaluate(() => !!localStorage.getItem('rimedia')), 'vecchi dati di Rimedia non cancellati');
-  check(await p.title() === 'Ricettario', 'titolo pagina: ' + await p.title());
+  check(await p.title() === 'Quaderno di cucina', 'titolo pagina: ' + await p.title());
   check(!(await p.content()).match(/bricolage|Rimedia AI|Impostazioni AI/i), 'niente bricolage né sezione IA nella pagina');
   await p.screenshot({ path: F('01-home.png') });
 
   console.log('2. Nuova ricetta, icona, foto, porzioni');
   await vai('nuova'); await p.fill('#e-t', 'Lasagne della domenica'); await p.click('summary:has-text("icona")'); await p.click('[data-a="e-icona"][data-v="🍝"]');
-  await p.fill('#e-cat', 'Primi'); await p.fill('#e-porz', '4'); await p.fill('#e-tempo', '1 h 30 min'); await p.selectOption('#e-diff', 'Media');
+  await p.selectOption('#e-cat', 'Primi'); await p.fill('#e-porz', '4'); await p.fill('#e-tempo', '1 h 30 min'); await p.selectOption('#e-diff', 'Media');
   await p.fill('#e-ing', 'sfoglia | 500 g\nragù | 600 g\nbesciamella | ½ l\nparmigiano | 80 g');
   await p.fill('#e-st', 'Alterna gli strati.\nInforna a 180 °C per 40 minuti.'); await p.fill('#e-note', 'Si congela bene. Allergeni: glutine, latte, uova.'); await p.fill('#e-tag', 'domenica, forno');
   await p.setInputFiles('#eFoto', F('foto.png')); await p.waitForTimeout(400);
@@ -95,8 +95,8 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
 
   console.log('4. Cartella sul dispositivo (simulata)');
   await vai('cartella'); await p.click('[data-a="cart-scegli"]'); await p.waitForTimeout(1500);
-  const lista = await p.evaluate(async () => { const r = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario'); const out = {}; for await (const [n, h] of r.entries()) { if (h.kind === 'directory') { out[n] = []; for await (const [m] of h.entries()) out[n].push(m); } else out[n] = 'file'; } return out; });
-  check(['ricette', 'foto', 'originali', 'pdf', 'backup', 'da-importare'].every(k => Array.isArray(lista[k])) && lista['LEGGIMI.txt'] === 'file', 'cartella Ricettario creata con le sottocartelle');
+  const lista = await p.evaluate(async () => { const r = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Quaderno di cucina'); const out = {}; for await (const [n, h] of r.entries()) { if (h.kind === 'directory') { out[n] = []; for await (const [m] of h.entries()) out[n].push(m); } else out[n] = 'file'; } return out; });
+  check(['ricette', 'foto', 'originali', 'pdf', 'backup', 'da-importare'].every(k => Array.isArray(lista[k])) && lista['LEGGIMI.txt'] === 'file', 'cartella «Quaderno di cucina» creata con le sottocartelle');
   check(lista.ricette.filter(n => n.endsWith('.json')).length === 3 && lista.ricette.some(n => /^lasagne-della-domenica-.*\.md$/.test(n)) && lista.foto.length === 1, 'ricette (.json e .md) e foto scritte: ' + lista.ricette.length + ' file');
   check(await p.$eval('#app', a => /Le ricette vengono salvate anche nella cartella/.test(a.textContent)), 'stato cartella mostrato');
 
@@ -118,7 +118,7 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   // togli il duplicato PDF, controlla e correggi una ricetta prima di salvarla
   const iPdf = pend.findIndex(x => x.src.endsWith('.pdf')); await p.click(`[data-a="imp-sel"][data-i="${iPdf}"]`);
   const iG = pend.findIndex(x => x.t === 'Gnocchi di patate'); await p.click(`[data-a="imp-controlla"][data-i="${iG}"]`); await p.waitForSelector('#e-t');
-  await p.fill('#e-cat', 'Primi'); await p.click('[data-a="e-salva"]'); await p.waitForTimeout(500);
+  await p.selectOption('#e-cat', 'Primi'); await p.click('[data-a="e-salva"]'); await p.waitForTimeout(500);
   check(await p.evaluate(() => location.hash === '#importa'), 'dopo il controllo si torna alla lista da importare');
   await p.click('[data-a="imp-salva"]'); await p.waitForTimeout(1200);
   const dopo = await p.evaluate(() => ({ n: MIE.length, g: MIE.find(r => r.t === 'Gnocchi di patate') }));
@@ -126,9 +126,9 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   check(await p.evaluate(() => PEND.length === 0 && location.hash === '#ricette'), 'lista da importare svuotata, si torna alle ricette');
   check(dopo.g && dopo.g.cat === 'Primi' && dopo.g.allegato && /gnocchi\.docx/.test(dopo.g.allegato.nome), 'Gnocchi salvati con correzione e file originale collegato');
   // importa dalla cartella da-importare
-  await p.evaluate(async () => { const d = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario')).getDirectoryHandle('da-importare'); const w = await (await d.getFileHandle('cartella.txt', { create: true })).createWritable(); await w.write('Biscotti al burro\nIngredienti\n- burro 100 g\nProcedimento\n1. Impasta e inforna'); await w.close(); });
+  await p.evaluate(async () => { const d = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Quaderno di cucina')).getDirectoryHandle('da-importare'); const w = await (await d.getFileHandle('cartella.txt', { create: true })).createWritable(); await w.write('Biscotti al burro\nIngredienti\n- burro 100 g\nProcedimento\n1. Impasta e inforna'); await w.close(); });
   await vai('importa'); await p.click('[data-a="imp-cartella"]'); await p.waitForSelector('#impStato .note'); await p.click('[data-a="imp-salva"]'); await p.waitForTimeout(800);
-  const cart2 = await p.evaluate(async () => { const r = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario'); const n = async d => { const a = []; for await (const [m] of (await r.getDirectoryHandle(d)).entries()) a.push(m); return a; }; return { da: await n('da-importare'), orig: await n('originali') }; });
+  const cart2 = await p.evaluate(async () => { const r = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Quaderno di cucina'); const n = async d => { const a = []; for await (const [m] of (await r.getDirectoryHandle(d)).entries()) a.push(m); return a; }; return { da: await n('da-importare'), orig: await n('originali') }; });
   check(await p.evaluate(() => MIE.some(r => r.t === 'Biscotti al burro')) && !cart2.da.length && cart2.orig.includes('cartella.txt'), 'importazione dalla cartella: file spostato in originali/');
 
   console.log('6. Ricerca e istruzioni per l\'IA');
@@ -153,10 +153,10 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   console.log('7. Backup e ripristino');
   await vai('cartella'); const fbk = await scaricaDa(() => p.click('[data-a="bk-scarica"]'));
   const bk = JSON.parse(fs.readFileSync(fbk, 'utf8'));
-  check(bk.app === 'Ricettario' && bk.ricette.length === 12 && Object.keys(bk.file).length >= 3, 'backup: ' + bk.ricette.length + ' ricette, ' + Object.keys(bk.file).length + ' file (foto e originali)');
+  check(bk.app === 'Quaderno di cucina' && bk.categorie && Array.isArray(bk.categorie.lista) && bk.ricette.length === 12 && Object.keys(bk.file).length >= 3, 'backup: ' + bk.ricette.length + ' ricette, ' + Object.keys(bk.file).length + ' file (foto e originali)');
   await p.click('[data-a="bk-cartella"]'); await p.waitForTimeout(800);
-  const nb = await p.evaluate(async () => { const a = []; for await (const [m] of (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario')).getDirectoryHandle('backup')).entries()) a.push(m); return a; });
-  check(nb.length === 1 && /^ricettario-backup-/.test(nb[0]), 'backup salvato nella cartella: ' + nb[0]);
+  const nb = await p.evaluate(async () => { const a = []; for await (const [m] of (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Quaderno di cucina')).getDirectoryHandle('backup')).entries()) a.push(m); return a; });
+  check(nb.length === 1 && /^quaderno-di-cucina-backup-/.test(nb[0]), 'backup salvato nella cartella: ' + nb[0]);
   await p.evaluate(() => Promise.all(MIE.map(r => Archivio.elimina(r.id)))); await p.goto(URL0 + '#ricette'); await p.reload(); await p.waitForSelector('#lista');
   check(await p.evaluate(() => MIE.length) === 0, 'ricette cancellate per provare il ripristino');
   await vai('cartella'); await p.setInputFiles('#bkFile', fbk); await p.waitForTimeout(1500);
@@ -190,8 +190,40 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   check(await p.$eval('#ordina', e => e.value) === 'az', 'la scelta dell\'ordine viene ricordata');
   check(await p.evaluate(() => [minuti('1h30'), minuti('1 h 30'), minuti('10 min + 1h30'), minuti('1 h 15 min'), minuti('6–8 h'), minuti('1 h 20–30 min')].join()) === '90,90,100,75,360,80', 'tempi scritti come 1h30 letti correttamente');
 
+  console.log('8b. Categorie personalizzabili e tag');
+  await vai('categorie');
+  check(await p.$$eval('[data-cat-nome]', x => x.length) >= 18 && await p.$('[data-cat-nome][value="Detersivi e pulizia"]') !== null, 'pagina categorie con le predefinite (anche detersivi, cosmetici, oli essenziali)');
+  const iDolci = await p.$eval('[data-cat-nome][value="Dolci"]', e => +e.dataset.catNome);
+  await p.fill(`[data-cat-nome="${iDolci}"]`, 'Dessert'); await p.press(`[data-cat-nome="${iDolci}"]`, 'Tab'); await p.waitForTimeout(600);
+  const ren = await p.evaluate(() => ({ base: BASE.filter(r => catDi(r) === 'Dessert').length, vecchie: [...MIE, ...BASE].filter(r => catDi(r) === 'Dolci').length }));
+  check(ren.base >= 10 && ren.vecchie === 0, 'rinomina «Dolci» → «Dessert»: anche le ricette di base seguono (' + ren.base + ')');
+  await p.click(`[data-a="cat-icona"][data-i="${iDolci}"]`); await p.click('[data-a="cat-scegli-icona"][data-v="🎂"]'); await p.waitForTimeout(300);
+  check(await p.evaluate(() => iconaCat('Dessert')) === '🎂', 'icona della categoria cambiata');
+  await p.click('[data-a="cat-icona"][data-i="nuova"]'); await p.click('[data-a="cat-scegli-icona"][data-v="🧼"]'); await p.fill('#catNuova', 'Saponi'); await p.click('[data-a="cat-aggiungi"]'); await p.waitForTimeout(300);
+  check(await p.evaluate(() => CAT.lista.some(c => c.n === 'Saponi' && c.e === '🧼')), 'nuova categoria «Saponi» con icona');
+  const iSap = await p.evaluate(() => CAT.lista.findIndex(c => c.n === 'Saponi')); await p.click(`[data-a="cat-su"][data-i="${iSap}"]`); await p.waitForTimeout(300);
+  check(await p.evaluate(i => CAT.lista[i - 1].n === 'Saponi', iSap), 'categoria spostata in su');
+  await vai('r/' + encodeURIComponent(lid)); await p.click('a[href^="#modifica/"]'); await p.waitForSelector('#e-cat');
+  check(await p.$$eval('#e-cat option', o => o.some(x => x.value === 'Saponi') && o.some(x => x.value === 'Dessert') && o.some(x => x.value === '__nuova')), 'editor: categorie personalizzate nel menu');
+  await p.selectOption('#e-cat', 'Saponi'); await p.click('[data-a="e-tag"]'); await p.click('[data-a="e-salva"]'); await p.waitForTimeout(500);
+  check(await p.evaluate(id => MIE.find(r => r.id === id).cat === 'Saponi' && MIE.find(r => r.id === id).tag.length === 3, lid), 'ricetta spostata in «Saponi» e tag aggiunto dai suggerimenti');
+  await vai('categorie'); const iS2 = await p.evaluate(() => CAT.lista.findIndex(c => c.n === 'Saponi'));
+  await p.click(`[data-a="cat-elimina"][data-i="${iS2}"]`); await p.waitForTimeout(600);
+  check(await p.evaluate(id => !CAT.lista.some(c => c.n === 'Saponi') && catDi(MIE.find(r => r.id === id)) === 'Altro', lid), 'categoria eliminata: la ricetta passa in «Altro»');
+  await vai('ricette'); await p.selectOption('#ordina', 'auto');
+  check(await p.$('[data-a="fcat"][data-v="Dessert"]') !== null && (await p.$eval('[data-a="fcat"][data-v="Dessert"]', e => e.textContent)).includes('🎂'), 'filtro categoria con nuovo nome e icona');
+  const tagChips = await p.$$eval('[data-a="ftag"]', x => x.map(e => e.dataset.v)); check(tagChips.length >= 5, 'filtro per tag: ' + tagChips.length + ' tag mostrati');
+  await p.click('[data-a="ftag"][data-v="forno"]'); await p.waitForTimeout(200);
+  const conForno = await p.evaluate(() => [...document.querySelectorAll('#lista .rc')].map(a => trova(decodeURIComponent(a.getAttribute('href').slice(3)))));
+  check(conForno.length >= 1 && conForno.every(r => r.tag.includes('forno')), 'filtro tag «forno»: ' + conForno.length + ' ricette, tutte con il tag');
+  await p.click('[data-a="ftag-azzera"]'); await vai('r/' + encodeURIComponent(lid)); await p.click('[data-a="vai-tag"][data-v="domenica"]'); await p.waitForTimeout(300);
+  check(await p.evaluate(() => location.hash === '#ricette' && filt.tags.join() === 'domenica'), 'tag cliccabile nella ricetta apre l\'elenco filtrato');
+  await p.reload(); await p.waitForSelector('#lista');
+  check(await p.evaluate(() => iconaCat('Dessert') === '🎂' && !CAT.lista.some(c => c.n === 'Dolci')), 'categorie personalizzate ricordate dopo il ricaricamento');
+  await p.screenshot({ path: F('07-elenco-tag.png') }); await vai('categorie'); await p.screenshot({ path: F('08-categorie.png'), fullPage: true });
+
   console.log('9. Smartphone e computer');
-  for (const v of ['ricette', 'nuova', 'importa', 'cerca', 'cartella', 'r/' + encodeURIComponent(lid), 'ia/' + encodeURIComponent(lid)]) { await vai(v); const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (ov > 0) check(false, 'scorrimento orizzontale in ' + v + ': ' + ov + 'px'); }
+  for (const v of ['ricette', 'nuova', 'importa', 'cerca', 'cartella', 'categorie', 'r/' + encodeURIComponent(lid), 'ia/' + encodeURIComponent(lid)]) { await vai(v); const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (ov > 0) check(false, 'scorrimento orizzontale in ' + v + ': ' + ov + 'px'); }
   check(true, 'controllo scorrimento orizzontale completato');
   await vai('cerca'); await p.screenshot({ path: F('04-cerca.png'), fullPage: true }); await vai('cartella'); await p.screenshot({ path: F('05-cartella.png'), fullPage: true });
   const d = await ctx.newPage(); await d.setViewportSize({ width: 1280, height: 860 }); await d.goto(URL0); await d.waitForSelector('#lista'); await d.screenshot({ path: F('06-desktop.png') }); await d.close();
