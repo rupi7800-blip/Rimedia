@@ -1,14 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Ricettario">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Ricettario di casa">
   <rect width="512" height="512" rx="112" fill="#2F4A37"/>
-  <path d="M136 120h196a44 44 0 0 1 44 44v228a12 12 0 0 1-12 12H160a24 24 0 0 1-24-24z" fill="#F3EEE3"/>
-  <path d="M136 120v260a24 24 0 0 0 24 24h12V120z" fill="#D9CDB5"/>
-  <path d="M376 164v228a12 12 0 0 1-12 12" fill="none" stroke="#C9BBA0" stroke-width="6"/>
-  <g fill="none" stroke="#A65F3C" stroke-width="14" stroke-linecap="round">
-    <path d="M232 300h104"/><path d="M232 336h76"/>
+  <!-- quaderno aperto -->
+  <path d="M64 150c56-22 120-22 184 6v236c-64-26-128-26-184-6z" fill="#F3EEE3"/>
+  <path d="M448 150c-56-22-120-22-184 6v236c64-26 128-26 184-6z" fill="#FBF7EF"/>
+  <path d="M248 156h16v236h-16z" fill="#D9CDB5"/>
+  <path d="M64 390c56-20 120-20 184 6M448 390c-56-20-120-20-184 6" fill="none" stroke="#C9BBA0" stroke-width="6"/>
+  <!-- rametto d'erbe sulla pagina sinistra -->
+  <path d="M120 350c22-50 52-104 92-150" fill="none" stroke="#4F7046" stroke-width="9" stroke-linecap="round"/>
+  <g fill="#6B8A63">
+    <ellipse cx="146" cy="300" rx="26" ry="11" transform="rotate(-62 146 300)"/>
+    <ellipse cx="128" cy="318" rx="24" ry="10" transform="rotate(20 128 318)"/>
+    <ellipse cx="172" cy="252" rx="26" ry="11" transform="rotate(-62 172 252)"/>
+    <ellipse cx="156" cy="268" rx="24" ry="10" transform="rotate(20 156 268)"/>
+    <ellipse cx="196" cy="212" rx="22" ry="10" transform="rotate(-50 196 212)"/>
+    <ellipse cx="182" cy="226" rx="20" ry="9" transform="rotate(25 182 226)"/>
   </g>
-  <path d="M220 252c0-34 28-62 62-62s62 28 62 62z" fill="#6B8A63"/>
-  <path d="M212 252h140" stroke="#2F4A37" stroke-width="12" stroke-linecap="round"/>
-  <g fill="none" stroke="#B48A36" stroke-width="9" stroke-linecap="round">
-    <path d="M262 176c-10-14 10-22 0-38"/><path d="M296 176c-10-14 10-22 0-38"/>
-  </g>
+  <!-- boccetta contagocce sulla pagina destra -->
+  <rect x="330" y="180" width="38" height="34" rx="8" fill="#2F4A37"/>
+  <rect x="338" y="212" width="22" height="14" fill="#5E4630"/>
+  <path d="M318 236c0-8 6-12 14-12h34c8 0 14 4 14 12v104c0 12-8 20-20 20h-22c-12 0-20-8-20-20z" fill="#B46A2E"/>
+  <path d="M330 260h40" stroke="#F3D9B5" stroke-width="7" stroke-linecap="round"/>
+  <path d="M349 120c-12 18-18 28-18 37a18 18 0 0 0 36 0c0-9-6-19-18-37z" fill="#7FA6B3"/>
 </svg>

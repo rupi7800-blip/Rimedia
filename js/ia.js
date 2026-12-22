@@ -1,8 +1,8 @@
 /* =========================================================
-   Ricettario — istruzioni da copiare in un'intelligenza artificiale esterna
+   Ricettario di casa — istruzioni da copiare in un'intelligenza artificiale esterna
    L'app non si collega a nessuna IA: prepara il testo delle istruzioni, l'utente lo copia
    in ChatGPT, Claude, Gemini, Copilot, Perplexity o Le Chat e incolla qui la risposta.
-   Le istruzioni chiedono la risposta nel formato del Ricettario, così si importa da sola.
+   Le istruzioni chiedono la risposta nel formato del Ricettario di casa, così si importa da sola.
    ========================================================= */
 (function () {
   'use strict';
@@ -15,7 +15,7 @@
     { n: 'Le Chat (Mistral)', u: 'https://chat.mistral.ai/chat' }
   ];
   function formato(categorie, una) {
-    return 'Rispondi SOLO nel formato seguente' + (una ? '' : ', ripetuto per ogni ricetta e con una riga contenente solo --- tra una ricetta e l\'altra') + ', senza testo prima o dopo, così posso importarlo nella mia app Ricettario:\n\n' +
+    return 'Rispondi SOLO nel formato seguente' + (una ? '' : ', ripetuto per ogni ricetta e con una riga contenente solo --- tra una ricetta e l\'altra') + ', senza testo prima o dopo, così posso importarlo nella mia app Ricettario di casa:\n\n' +
       '# Titolo della ricetta\nUna frase di descrizione.\n\n' +
       '- Categoria: una tra ' + categorie.join(', ') + '\n- Porzioni: numero di persone\n- Tempo: tempo totale (es. 45 min)\n- Difficoltà: Facile, Media o Impegnativa\n- Tag: due o tre parole chiave separate da virgola\n- Icona: una emoji adatta\n\n' +
       '## Ingredienti\n- nome dell\'ingrediente | quantità\n\n## Procedimento\n1. primo passo\n2. secondo passo\n\n## Note\nConsigli, varianti, conservazione, allergeni principali ed eventuali avvertenze di sicurezza alimentare.';
@@ -23,7 +23,7 @@
   // o = { cosa, ingredienti, persone, tempo, esigenze[], difficolta, quante, solo, extra }
   function ricerca(o, categorie) {
     var r = [];
-    r.push('Sei un cuoco esperto di cucina casalinga, attento agli sprechi e alla sicurezza alimentare.');
+    r.push('Sei un esperto di ricette di casa: cucina, conserve, tisane, detersivi, cosmetici semplici, unguenti e preparati con oli essenziali. Fai attenzione agli sprechi e alla sicurezza (alimentare e d\'uso dei prodotti: niente miscele pericolose, dosi sicure degli oli essenziali, avvertenze su allergie e conservazione).');
     r.push('Cerco ' + (o.quante > 1 ? o.quante + ' ricette diverse tra loro' : 'una ricetta') + (o.cosa ? ' per: ' + o.cosa.trim() : '') + '.');
     var req = [];
     if (o.ingredienti) req.push('Ingredienti che ho già: ' + o.ingredienti.trim() + (o.solo ? ' (usa solo questi, più sale, pepe, olio e acqua)' : ' (usane il più possibile; aggiungi solo pochi ingredienti comuni e segnalali nelle note)'));
@@ -33,7 +33,7 @@
     if (o.difficolta) req.push('Difficoltà: ' + o.difficolta);
     if (o.extra) req.push('Altre indicazioni: ' + o.extra.trim());
     if (req.length) r.push('Requisiti:\n' + req.map(function (x) { return '- ' + x; }).join('\n'));
-    r.push('Proponi ricette realistiche, con dosi precise e passaggi chiari. Non inventare ingredienti introvabili né tempi irrealistici. Se un\'esigenza alimentare non può essere rispettata, dillo nelle note.');
+    r.push('Proponi ricette realistiche, con dosi precise e passaggi chiari. Non inventare ingredienti introvabili né tempi irrealistici. Per detersivi, unguenti e oli essenziali indica sempre le precauzioni d\'uso. Se un\'esigenza alimentare non può essere rispettata, dillo nelle note.');
     r.push(formato(categorie, !(o.quante > 1)));
     return r.join('\n\n');
   }
@@ -48,7 +48,7 @@
   };
   function suRicetta(md, azione, valore, categorie) {
     var a = AZIONI[azione] || AZIONI.libera;
-    var out = 'Sei un cuoco esperto di cucina casalinga. Ecco una ricetta del mio ricettario:\n\n"""\n' + md.trim() + '\n"""\n\n' + a.f(valore);
+    var out = 'Sei un esperto di ricette di casa (cucina, tisane, detersivi, unguenti e preparati naturali), attento alla sicurezza. Ecco una ricetta del mio ricettario:\n\n"""\n' + md.trim() + '\n"""\n\n' + a.f(valore);
     if (!a.libero) out += '\n\n' + formato(categorie, !a.molte);
     return out;
   }

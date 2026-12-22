@@ -1,7 +1,7 @@
 {
-  "name": "Ricettario",
-  "short_name": "Ricettario",
-  "description": "Scrivi, salva e importa le tue ricette; PDF, backup e cartella sul dispositivo",
+  "name": "Ricettario di casa",
+  "short_name": "Ricettario di casa",
+  "description": "Le ricette di casa: cucina, tisane, detersivi, unguenti e preparati. Scrivi, importa, crea PDF e backup",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
@@ -9,8 +9,23 @@
   "background_color": "#F3EEE3",
   "theme_color": "#2F4A37",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
-    { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }

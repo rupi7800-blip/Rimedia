@@ -1,5 +1,5 @@
 /* =========================================================
-   Ricettario — formati
+   Ricettario di casa — formati
    Importa ricette da file PDF, Word (.docx), Excel (.xlsx/.xls/.ods/.csv), JSON, Markdown e testo,
    e le esporta in Markdown. Le librerie (PDF.js, mammoth, SheetJS) sono in vendor/ e si caricano
    solo quando servono.
@@ -136,7 +136,7 @@
   }
   function daJSON(j) {
     if (Array.isArray(j)) return j.map(normalizza).filter(Boolean);
-    if (j && j.app === 'Ricettario' && Array.isArray(j.ricette)) return { backup: j };
+    if (j && (j.app === 'Ricettario' || j.app === 'Quaderno di cucina' || j.app === 'Ricettario di casa' || j.tipo === 'backup') && Array.isArray(j.ricette)) return { backup: j };
     if (j && Array.isArray(j.ricette)) return j.ricette.map(normalizza).filter(Boolean);
     if (j && j.type === 'mie-idee' && Array.isArray(j.items)) return j.items.filter(function (x) { return x.mk === 'ricetta' || x.mk === 'tisana'; }).map(normalizza).filter(Boolean);
     if (j && j.app === 'rimedia' && j.data) return rimediaInRicette(j.data);
@@ -201,6 +201,8 @@
             if (o.st) o.st = /\n/.test(o.st) ? righe(o.st) : o.st.split(/(?<=\.)\s+(?=[A-ZÀ-Ú])/).map(function (s) { return s.trim(); }).filter(Boolean);
             out.push(normalizza(o));
           });
+        } else if (intest[0] === 'nome ricetta' && intest[1] === 'ingrediente') {
+          // foglio «Ingredienti» creato dall'esportazione dell'app: è un riepilogo, non una ricetta
         } else {
           // foglio libero: lo leggo come testo (titolo dal nome del foglio se manca)
           var testo = righeF.map(function (r) { return r.filter(function (c) { return String(c).trim(); }).join(' | '); }).join('\n');
@@ -211,6 +213,31 @@
     });
   }
   function separatore(t) { var r = String(t).split(/\r?\n/)[0] || '', c = function (ch) { return r.split(ch).length - 1; }; var x = [[';', c(';')], [',', c(',')], ['\t', c('\t')]].sort(function (a, b) { return b[1] - a[1]; }); return x[0][1] ? x[0][0] : ','; }
+  /* ---------- ricette → Excel (stesse colonne riconosciute dall'importazione) ---------- */
+  var INTEST_XLS = ['Titolo', 'Categoria', 'Porzioni', 'Tempo', 'Difficoltà', 'Ingredienti', 'Procedimento', 'Note', 'Tag', 'Fonte', 'Descrizione', 'Icona'];
+  function inExcel(lista) {
+    return carica('xlsx.full.min.js').then(function () {
+      var X = window.XLSX, wb = X.utils.book_new();
+      var righeR = [INTEST_XLS].concat(lista.map(function (r) {
+        return [r.t || '', r.cat || '', r.porz || '', r.tempo || '', r.diff || '',
+          (r.ing || []).map(function (x) { return x[0] + (x[1] ? ' | ' + x[1] : ''); }).join('\n'),
+          (r.st || []).join('\n'), r.note || '', (r.tag || []).join(', '), r.fonte || '', r.s || '', r.e || ''];
+      }));
+      var ws = X.utils.aoa_to_sheet(righeR);
+      ws['!cols'] = [30, 20, 9, 14, 12, 42, 70, 40, 22, 22, 36, 6].map(function (w) { return { wch: w }; });
+      ws['!autofilter'] = { ref: 'A1:L' + righeR.length };
+      X.utils.book_append_sheet(wb, ws, 'Ricette');
+      // un ingrediente per riga: comodo per filtrare o fare la lista della spesa
+      var righeI = [['Nome ricetta', 'Ingrediente', 'Quantità', 'Categoria']];
+      lista.forEach(function (r) { (r.ing || []).forEach(function (x) { righeI.push([r.t || '', x[0] || '', x[1] || '', r.cat || '']); }); });
+      var wi = X.utils.aoa_to_sheet(righeI);
+      wi['!cols'] = [30, 30, 16, 20].map(function (w) { return { wch: w }; });
+      wi['!autofilter'] = { ref: 'A1:D' + righeI.length };
+      X.utils.book_append_sheet(wb, wi, 'Ingredienti');
+      var buf = X.write(wb, { type: 'array', bookType: 'xlsx' });
+      return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    });
+  }
   // legge un file e restituisce { ricette:[...], testo, backup } ; lancia errori comprensibili
   function leggiFile(file) {
     var ext = estensione(file.name);
@@ -223,5 +250,5 @@
     return Promise.reject(new Error(file.name + ': formato non supportato. Usa pdf, docx, xlsx, xls, ods, csv, json, md o txt.'));
   }
 
-  window.Formati = { daTesto: daTesto, dividi: dividi, coppia: coppia, righe: righe, inMarkdown: inMarkdown, daJSON: daJSON, normalizza: normalizza, leggiFile: leggiFile, estensione: estensione, carica: carica, rimediaInRicette: rimediaInRicette, BASE: BASE };
+  window.Formati = { inExcel: inExcel, daTesto: daTesto, dividi: dividi, coppia: coppia, righe: righe, inMarkdown: inMarkdown, daJSON: daJSON, normalizza: normalizza, leggiFile: leggiFile, estensione: estensione, carica: carica, rimediaInRicette: rimediaInRicette, BASE: BASE };
 })();

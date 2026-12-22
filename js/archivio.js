@@ -1,12 +1,13 @@
 /* =========================================================
-   Ricettario — archivio
+   Ricettario di casa — archivio
    - Memoria principale: IndexedDB "ricettario" (ricette, foto e file originali, impostazioni).
    - Cartella sul dispositivo (dove il browser lo permette, File System Access API):
-     l'app crea la cartella "Ricettario" con le sottocartelle
+     l'app crea la cartella "Ricettario di casa" con le sottocartelle (una cartella "Ricettario" o "Quaderno di cucina" già collegata resta valida)
        ricette/      una scheda .json e una copia leggibile .md per ogni ricetta
        foto/         le foto delle ricette
        originali/    i file importati (pdf, word, excel…)
        pdf/          i PDF creati dall'app
+       esportazioni/ i file Excel esportati
        backup/       i backup (si tengono gli ultimi 10)
        da-importare/ metti qui dei file e premi "Importa dalla cartella"
    - Backup: un unico file .json con ricette, foto e file originali.
@@ -14,8 +15,8 @@
    ========================================================= */
 (function () {
   'use strict';
-  var DBN = 'ricettario', VER = 1, CARTELLA = 'Ricettario', MAXBK = 10;
-  var SOTTO = ['ricette', 'foto', 'originali', 'pdf', 'backup', 'da-importare'];
+  var DBN = 'ricettario', VER = 1, CARTELLA = 'Ricettario di casa', VECCHIE = ['Ricettario', 'Quaderno di cucina'], MAXBK = 10;
+  var SOTTO = ['ricette', 'foto', 'originali', 'pdf', 'esportazioni', 'backup', 'da-importare'];
   var dbp = null;
 
   function db() {
@@ -86,18 +87,18 @@
     });
   }
   function cartella() { return supportato ? kvGet('cartella').catch(function () { return null; }) : Promise.resolve(null); }
-  // restituisce la cartella "Ricettario" solo se il permesso è già concesso (senza chiedere)
+  // restituisce la cartella del Ricettario solo se il permesso è già concesso (senza chiedere)
   function cartellaPronta(chiedi) {
     return cartella().then(function (h) { if (!h) return null; return permesso(h, chiedi).then(function (ok) { return ok ? h : null; }); });
   }
   function scegliCartella() {
-    // l'utente sceglie dove; l'app crea dentro la cartella "Ricettario" con le sottocartelle
+    // l'utente sceglie dove; l'app crea dentro la cartella del Ricettario con le sottocartelle
     return window.showDirectoryPicker({ mode: 'readwrite', id: 'ricettario' }).then(function (base) {
-      var p = base.name === CARTELLA ? Promise.resolve(base) : base.getDirectoryHandle(CARTELLA, { create: true });
+      var p = base.name === CARTELLA || VECCHIE.indexOf(base.name) >= 0 ? Promise.resolve(base) : base.getDirectoryHandle(CARTELLA, { create: true });
       return p.then(function (h) {
         return Promise.all(SOTTO.map(function (n) { return h.getDirectoryHandle(n, { create: true }); }))
           .then(function () { return h.getFileHandle('LEGGIMI.txt', { create: true }); })
-          .then(function (fh) { return scriviFile(fh, 'Cartella del Ricettario (autore: rupi7800-blip)\n\nricette/       una scheda .json e una copia .md per ogni ricetta\nfoto/          foto delle ricette\noriginali/     file importati (pdf, word, excel…)\npdf/           PDF creati dall\'app\nbackup/        backup completi (ultimi ' + MAXBK + ')\nda-importare/  metti qui dei file e premi "Importa dalla cartella" nell\'app\n'); })
+          .then(function (fh) { return scriviFile(fh, 'Cartella del Ricettario di casa (autore: rupi7800-blip)\n\nricette/       una scheda .json e una copia .md per ogni ricetta\nfoto/          foto delle ricette\noriginali/     file importati (pdf, word, excel…)\npdf/           PDF creati dall\'app\nesportazioni/  file Excel esportati\nbackup/        backup completi (ultimi ' + MAXBK + ')\nda-importare/  metti qui dei file e premi "Importa dalla cartella" nell\'app\n'); })
           .then(function () { return kvSet('cartella', h); }).then(function () { return h; });
       });
     });
@@ -109,7 +110,7 @@
     return cartellaPronta(chiedi).then(function (h) {
       if (!h) return null;
       return sotto(h, nomeSotto).then(function (d) { return d.getFileHandle(nome, { create: true }); }).then(function (fh) { return scriviFile(fh, dati); })
-        .then(function () { return CARTELLA + '/' + nomeSotto + '/' + nome; });
+        .then(function () { return h.name + '/' + nomeSotto + '/' + nome; });
     });
   }
   function slug(t) { return String(t || 'ricetta').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'ricetta'; }
@@ -175,25 +176,25 @@
   function blobInDataUrl(b) { return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { res(null); }; fr.readAsDataURL(b); }); }
   function dataUrlInBlob(u) { return fetch(u).then(function (r) { return r.blob(); }); }
   function creaBackup() {
-    return Promise.all([tutte(), kvGet('impostazioni'), kvGet('preferite')]).then(function (x) {
+    return Promise.all([tutte(), kvGet('impostazioni'), kvGet('preferite'), kvGet('categorie')]).then(function (x) {
       var ricette = x[0], file = {};
       var ids = []; ricette.forEach(function (r) { if (r.foto) ids.push(r.foto); if (r.allegato) ids.push(r.allegato.id); });
       return ids.reduce(function (p, id) { return p.then(function () { return fileGet(id).then(function (b) { if (b) return blobInDataUrl(b).then(function (u) { if (u) file[id] = u; }); }); }); }, Promise.resolve())
         .then(function () {
-          return { app: 'Ricettario', tipo: 'backup', versione: 1, data: new Date().toISOString(), autore: 'rupi7800-blip', ricette: ricette.map(function (r) { var c = Object.assign({}, r); delete c._nomeFile; return c; }), file: file, impostazioni: x[1] || {}, preferite: x[2] || [] };
+          return { app: 'Ricettario di casa', tipo: 'backup', versione: 1, data: new Date().toISOString(), autore: 'rupi7800-blip', ricette: ricette.map(function (r) { var c = Object.assign({}, r); delete c._nomeFile; return c; }), file: file, impostazioni: x[1] || {}, preferite: x[2] || [], categorie: x[3] || null };
         });
     });
   }
   function stampa() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()); }
-  function nomeBackup() { return 'ricettario-backup-' + stampa() + '.json'; }
+  function nomeBackup() { return 'ricettario-di-casa-backup-' + stampa() + '.json'; }
   function backupInCartella(testo, nome) {
     return cartellaPronta(true).then(function (h) {
       if (!h) return null;
       return sotto(h, 'backup').then(function (d) {
         return d.getFileHandle(nome, { create: true }).then(function (fh) { return scriviFile(fh, testo); }).then(function () {
-          return (async function () { var a = []; for await (var e of d.values()) { if (e.kind === 'file' && /^ricettario-backup-.*\.json$/.test(e.name)) a.push(e.name); } return a.sort().reverse(); })();
+          return (async function () { var a = []; for await (var e of d.values()) { if (e.kind === 'file' && /^(ricettario-di-casa|quaderno-di-cucina|ricettario)-backup-.*\.json$/.test(e.name)) a.push(e.name); } return a.sort().reverse(); })();
         }).then(function (l) { return Promise.all(l.slice(MAXBK).map(function (n) { return d.removeEntry(n).catch(function () { }); })); })
-          .then(function () { return CARTELLA + '/backup/' + nome; });
+          .then(function () { return h.name + '/backup/' + nome; });
       });
     });
   }
@@ -210,7 +211,7 @@
   // Prima si decodifica tutto il backup, poi cancellazione e scrittura avvengono in un'unica
   // transazione: se qualcosa va storto (per esempio memoria piena) non cambia nulla.
   function ripristina(b, modo) {
-    if (!b || !Array.isArray(b.ricette)) return Promise.reject(new Error('Il file non è un backup del Ricettario.'));
+    if (!b || !Array.isArray(b.ricette)) return Promise.reject(new Error('Il file non è un backup del Ricettario di casa.'));
     var ricette = b.ricette.filter(function (r) { return r && r.id && r.t; }).map(pulisci), blob = {}, ids = Object.keys(b.file || {});
     return ids.reduce(function (p, id) { return p.then(function () { return dataUrlInBlob(b.file[id]).then(function (bl) { blob[id] = bl; }); }); }, Promise.resolve())
       .catch(function () { throw new Error('Il backup contiene file danneggiati: ripristino annullato, nessun dato modificato.'); })
@@ -228,6 +229,17 @@
       }).then(function (n) {
         var p = Promise.resolve();
         if (b.impostazioni && modo === 'sostituisci') p = kvSet('impostazioni', b.impostazioni);
+        if (b.categorie && Array.isArray(b.categorie.lista)) p = p.then(function () { return kvGet('categorie'); }).then(function (v) {
+          // solo voci valide: nome testuale non vuoto, icona testuale; mappa solo testo → testo
+          var lista = b.categorie.lista.filter(function (c) { return c && typeof c.n === 'string' && c.n.trim(); }).map(function (c) { return { n: c.n.trim(), e: typeof c.e === 'string' && c.e ? c.e : '📁' }; });
+          var mappa = {}, bm = b.categorie.mappa && typeof b.categorie.mappa === 'object' ? b.categorie.mappa : {};
+          Object.keys(bm).forEach(function (k) { if (typeof bm[k] === 'string' && bm[k].trim()) mappa[k] = bm[k].trim(); });
+          if (modo === 'sostituisci' || !v || !Array.isArray(v.lista)) return kvSet('categorie', { lista: lista, mappa: mappa });
+          // unione: aggiunge le categorie mancanti; per le ricette di base vale la scelta già fatta su questo dispositivo
+          lista.forEach(function (c) { if (!v.lista.some(function (x) { return x && x.n === c.n; })) v.lista.push(c); });
+          v.mappa = Object.assign({}, mappa, v.mappa || {});
+          return kvSet('categorie', v);
+        });
         if (Array.isArray(b.preferite)) p = p.then(function () { return kvGet('preferite'); }).then(function (v) { var s = new Set((modo === 'sostituisci' ? [] : v || []).concat(b.preferite)); return kvSet('preferite', Array.from(s)); });
         return p.then(function () { return n; });
       });
