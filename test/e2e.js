@@ -184,7 +184,7 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   o = await ordine('veloci'); const conT = o.filter(x => isFinite(x.m)); check(conT.length > 50 && conT.every((x, i) => !i || conT[i - 1].m <= x.m) && o.slice(conT.length).every(x => !isFinite(x.m)), 'ordine per tempo: prima ' + o[0].t + ' (' + o[0].m + ' min), senza tempo in fondo');
   o = await ordine('lunghe'); check(o[0].m >= o[1].m && o[0].m > 10000, 'ordine per tempo più lungo: ' + o[0].t);
   o = await ordine('facili'); const conD = o.filter(x => x.d); check(conD.every((x, i) => !i || conD[i - 1].d <= x.d) && o.slice(conD.length).every(x => !x.d), 'ordine per difficoltà (dalla più facile)');
-  o = await ordine('difficili'); check(o[0].d === 3, 'ordine per difficoltà (dalla più impegnativa): ' + o[0].t);
+  o = await ordine('difficili'); const conD2 = o.filter(x => x.d); check(conD2.every((x, i) => !i || conD2[i - 1].d >= x.d) && o[0].d === Math.max(...o.map(x => x.d)), 'ordine per difficoltà (dalla più impegnativa): ' + o[0].t);
   o = await ordine('recenti'); const mie = o.filter(x => x.data); check(mie.length >= 12 && mie.every((x, i) => !i || mie[i - 1].data >= x.data) && o.indexOf(mie[mie.length - 1]) < o.findIndex(x => !x.data), 'ordine per data: le mie ricette più recenti in cima');
   await ordine('az'); await p.reload(); await p.waitForSelector('#lista'); await p.waitForTimeout(300);
   check(await p.$eval('#ordina', e => e.value) === 'az', 'la scelta dell\'ordine viene ricordata');
