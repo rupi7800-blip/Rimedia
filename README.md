@@ -10,8 +10,9 @@ Autore: rupi7800-blip · solo uso privato (vedi `LICENSE`).
 - **Ricette**: elenco con ricerca, categorie personalizzabili (nome, icona, ordine), filtro per tag, preferite e ordinamento per data, lettera, tempo di preparazione o difficoltà; scheda con porzioni ricalcolabili; editor con icona, foto, ingredienti, procedimento, note, tag e fonte.
 - **Importa**: file PDF, Word (.docx), Excel (.xlsx, .xls, .ods, .csv), JSON, Markdown, testo, anche più file insieme o trascinati; testo incollato. Ogni ricetta letta si controlla prima di salvarla; il file originale resta collegato alla ricetta.
 - **Cerca e chiedi all'IA**: ricerca nel ricettario e generatore di istruzioni da copiare in ChatGPT, Claude, Gemini, Copilot, Perplexity o Le Chat. Le istruzioni chiedono la risposta nel formato del Ricettario di casa, che si reimporta con un clic. Anche ogni ricetta ha le sue istruzioni (varianti, dosi, sostituzioni, esigenze alimentari). L'app non si collega a nessuna IA e non usa chiavi.
-- **Cartella**: dove il browser lo permette (Chrome ed Edge da computer) l'app crea la cartella `Ricettario di casa` (una cartella `Ricettario` già collegata resta valida) con `ricette/` (.json e .md), `foto/`, `originali/`, `pdf/`, `backup/` (ultimi 10) e `da-importare/`. Altrove le ricette restano nella memoria interna dell'app.
+- **Cartella**: dove il browser lo permette (Chrome ed Edge da computer) l'app crea la cartella `Ricettario di casa` (una cartella `Ricettario` già collegata resta valida) con `ricette/` (.json e .md), `foto/`, `originali/`, `pdf/`, `esportazioni/`, `backup/` (ultimi 10) e `da-importare/`. Altrove le ricette restano nella memoria interna dell'app.
 - **Backup**: tasto in alto; un file .json con ricette, foto, originali e preferite; ripristino con unione o sostituzione.
+- **Excel**: esportazione delle mie ricette, delle preferite, di tutte o dell'elenco filtrato in un file .xlsx (fogli «Ricette» e «Ingredienti»), reimportabile.
 - **PDF**: una ricetta, oppure il ricettario intero (copertina, indice, una ricetta per pagina).
 
 ## Struttura

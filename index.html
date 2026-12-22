@@ -173,7 +173,7 @@ async function copia(t){try{await navigator.clipboard.writeText(t);return true;}
 const BASE=(window.RICETTE_BASE||[]).map(r=>Object.assign({base:true},r));
 let MIE=[],PREF=new Set(),IMP={mostraBase:true,titolo:"Il mio ricettario di casa",ordine:"auto"};
 let filt={q:"",cat:"tutte",orig:"tutte",tags:[]};
-let CAT={lista:[],mappa:{}},CATED=null;
+let CAT={lista:[],mappa:{}},CATED=null,ELENCO=[];
 let ED=null,PEND=[],FOTOURL={};
 async function carica(){MIE=await A.tutte();await caricaCategorie();PREF=new Set(await A.kvGet("preferite")||[]);IMP=Object.assign(IMP,await A.kvGet("impostazioni")||{});if(IMP.titolo==="Il mio Ricettario"||IMP.titolo==="Il mio quaderno di cucina")IMP.titolo="Il mio ricettario di casa";}
 const tutte=()=>MIE.slice().sort((a,b)=>(b.mod||0)-(a.mod||0)).concat(IMP.mostraBase?BASE:[]);
@@ -276,6 +276,7 @@ V.ricette=()=>{
   if(filt.tags.length)l=l.filter(r=>filt.tags.every(t=>(r.tag||[]).includes(t)));
   if(filt.q)l=cerca(filt.q,l);
   const ord=IMP.ordine||"auto";if(ord!=="auto")l=ordina(l,ord);else if(!filt.q)l=ordina(l,"recenti");
+  ELENCO=l;
   const cats=[...new Set(perCat.map(catDi))].sort((a,b)=>(catNomi().indexOf(a)+1||999)-(catNomi().indexOf(b)+1||999));
   const orig=[["tutte","Tutte"],["mie","✍️ Le mie ("+MIE.length+")"],["pref","★ Preferite ("+PREF.size+")"]].concat(IMP.mostraBase?[["base","📗 Di base ("+BASE.length+")"]]:[]);
   return `<div class="sec-head"><div><h1>📖 ${esc(IMP.titolo)}</h1><p>${MIE.length?MIE.length+(MIE.length===1?" ricetta tua":" ricette tue"):"Non hai ancora ricette tue"}${IMP.mostraBase?" e "+BASE.length+" ricette di base":""}.</p></div><div class="row"><a class="btn" href="#nuova">✍️ Nuova</a><a class="btn sec" href="#importa">📥 Importa</a></div></div>
@@ -285,6 +286,7 @@ V.ricette=()=>{
    <div class="chips">${orig.map(([k,n])=>`<button class="chip ${filt.orig===k?"on":""}" data-a="forig" data-v="${k}">${n}</button>`).join("")}</div>
    <div class="chips"><button class="chip ${filt.cat==="tutte"?"on":""}" data-a="fcat" data-v="tutte">Tutte le categorie</button>${cats.map(c=>`<button class="chip ${filt.cat===c?"on":""}" data-a="fcat" data-v="${esc(c)}">${esc(iconaCat(c))} ${esc(c)} (${perCat.filter(r=>catDi(r)===c).length})</button>`).join("")}<a class="chip" href="#categorie" style="text-decoration:none;border-style:dashed">🏷️ Gestisci categorie</a></div>
    ${tagTutti.length?`<div class="chips"><span class="hint" style="align-self:center;font-weight:700">Tag:</span>${tagVisti.map(t=>`<button class="chip ${filt.tags.includes(t)?"on":""}" data-a="ftag" data-v="${esc(t)}">#${esc(t)} (${contaTag[t]})</button>`).join("")}${tagTutti.length>14?`<button class="chip" data-a="ftag-tutti" style="border-style:dashed">${filt.tuttiTag?"Meno tag":"Tutti i tag ("+tagTutti.length+")"}</button>`:""}${filt.tags.length?'<button class="chip" data-a="ftag-azzera">✕ Togli i tag</button>':""}</div>`:""}</div>
+  ${l.length?`<div class="acts" style="justify-content:flex-end;margin-top:8px"><button class="btn sm sec" data-a="xls-elenco">📊 Esporta in Excel le ${l.length} ricette mostrate</button></div>`:""}
   <div class="grid" id="lista">${l.map(scheda).join("")||`<div class="empty">Nessuna ricetta trovata.${filt.q?` <a href="#cerca" data-a="cerca-ia" data-v="${esc(filt.q)}">Chiedi a un'IA una ricetta per «${esc(filt.q)}»</a>`:""}</div>`}</div>`;
 };
 function porzNum(p){const m=String(p||"").match(/\d+/);return m?+m[0]:0;}
@@ -471,6 +473,8 @@ V.cartella=()=>{
   <div class="panel"><h3>📄 PDF del ricettario</h3><div class="hint">Un unico PDF con copertina, indice e una ricetta per pagina.</div>
    <div class="field"><label for="pdfTit">Titolo</label><input class="inp" id="pdfTit" value="${esc(IMP.titolo)}"></div>
    <div class="acts"><button class="btn" data-a="pdf-tutto" data-v="mie">📄 Le mie ricette (${MIE.length})</button><button class="btn sec" data-a="pdf-tutto" data-v="pref">★ Preferite (${PREF.size})</button><button class="btn sec" data-a="pdf-tutto" data-v="tutte">Tutte (${tutte().length})</button></div><div id="pdfStato"></div></div>
+  <div class="panel"><h3>📊 Esporta in Excel</h3><div class="hint">Un file .xlsx con un foglio «Ricette» (una per riga: titolo, categoria, porzioni, tempo, difficoltà, ingredienti, procedimento, note, tag, fonte) e un foglio «Ingredienti» (un ingrediente per riga). Si può modificare in Excel e reimportare. Le foto non sono incluse.</div>
+   <div class="acts"><button class="btn" data-a="xls" data-v="mie">📊 Le mie ricette (${MIE.length})</button><button class="btn sec" data-a="xls" data-v="pref">★ Preferite (${PREF.size})</button><button class="btn sec" data-a="xls" data-v="tutte">Tutte (${tutte().length})</button></div></div>
   <div class="panel"><h3>⚙️ Impostazioni</h3>
    <label class="hint" style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" data-a="imp-base" ${IMP.mostraBase?"checked":""}> Mostra le ${BASE.length} ricette di base</label>
    <div class="acts"><a class="btn sm sec" href="#categorie">🏷️ Gestisci le categorie</a></div>
@@ -478,6 +482,14 @@ V.cartella=()=>{
   ${vecchia?`<div class="panel"><h3>🗂️ Dati della vecchia app Rimedia</h3><div class="hint">Le tue ricette scritte in Rimedia sono state importate. Gli altri dati della vecchia app (dispensa, spesa, idee, appunti) non sono più usati ma non sono stati cancellati: puoi scaricarli.</div><div class="acts"><button class="btn sm sec" data-a="rimedia-scarica">⬇️ Scarica i dati di Rimedia</button><button class="btn sm sec" data-a="rimedia-reimporta">Importa di nuovo le ricette di Rimedia</button></div></div>`:""}
   <p class="hint" style="text-align:center;margin-top:20px">Ricettario di casa · autore: rupi7800-blip · solo uso privato</p>`;
 };
+async function esportaExcel(lista,nome){
+  if(!lista.length){toast("Nessuna ricetta da esportare");return;}
+  toast("Preparo il file Excel…");
+  const l=lista.map(conCat).sort((x,y)=>(catNomi().indexOf(x.cat)+1||999)-(catNomi().indexOf(y.cat)+1||999)||x.t.localeCompare(y.t,"it"));
+  const blob=await F.inExcel(l),file=A.slug(nome||"ricettario di casa")+"-"+new Date().toISOString().slice(0,10)+".xlsx";
+  scarica(blob,file);const dove=await A.scriviIn("esportazioni",file,blob).catch(()=>null);
+  toast(l.length+(l.length===1?" ricetta esportata":" ricette esportate")+" in Excel"+(dove?" e salvate in "+dove:""),3500);
+}
 async function backupScarica(){toast("Preparo il backup…");const b=await A.creaBackup(),nome=A.nomeBackup();scarica(new Blob([JSON.stringify(b)],{type:"application/json"}),nome);IMP.ultimoBackup=Date.now();await A.kvSet("impostazioni",IMP);toast("Backup scaricato: "+nome,3500);}
 async function backupCartella(){
   // il permesso si chiede subito, finché vale il clic dell'utente; se manca si scarica il file
@@ -563,6 +575,8 @@ document.addEventListener("click",async e=>{
   else if(a==="ia-note"){const t=$("#iaRisposta").value.trim();if(!t){toast("Incolla prima la risposta");return;}const r=MIE.find(x=>x.id===id);r.note=(r.note?r.note+"\n\n":"")+"Dall'IA:\n"+t;await A.salva(r);await carica();toast("Aggiunto alle note");location.hash="r/"+encodeURIComponent(id);}
   else if(a==="backup-rapido"){if(CART.stato==="ok"||CART.stato==="permesso")await backupCartella();else await backupScarica();}
   else if(a==="bk-scarica"){await backupScarica();}
+  else if(a==="xls"){const v=el.dataset.v;await esportaExcel(v==="mie"?MIE.slice():v==="pref"?tutte().filter(r=>PREF.has(r.id)):tutte(),v==="mie"?"le mie ricette":v==="pref"?"ricette preferite":"ricettario di casa");}
+  else if(a==="xls-elenco"){await esportaExcel(ELENCO.slice(),filt.cat!=="tutte"?filt.cat:"ricette");}
   else if(a==="bk-cartella"){await backupCartella();render();}
   else if(a==="cart-scegli"){try{await A.scegliCartella();}catch(err){if(err&&err.name==="AbortError")return;throw err;}await statoCartella();toast("Cartella creata: scrivo le ricette…");const n=await A.sincronizzaTutto().catch(()=>0);render();toast("Cartella pronta: "+n+" ricette scritte",3500);}
   else if(a==="cart-permesso"){const h=await A.cartellaPronta(true);await statoCartella();render();toast(h?"Accesso consentito":"Permesso non concesso");}
@@ -597,6 +611,6 @@ async function migraRimedia(forza){
   render();
 })();
 </script>
-<script src="aggiornamenti.js" data-version="3.2.1"></script>
+<script src="aggiornamenti.js" data-version="3.3.0"></script>
 </body>
 </html>

@@ -7,6 +7,7 @@
        foto/         le foto delle ricette
        originali/    i file importati (pdf, word, excel…)
        pdf/          i PDF creati dall'app
+       esportazioni/ i file Excel esportati
        backup/       i backup (si tengono gli ultimi 10)
        da-importare/ metti qui dei file e premi "Importa dalla cartella"
    - Backup: un unico file .json con ricette, foto e file originali.
@@ -15,7 +16,7 @@
 (function () {
   'use strict';
   var DBN = 'ricettario', VER = 1, CARTELLA = 'Ricettario di casa', VECCHIE = ['Ricettario', 'Quaderno di cucina'], MAXBK = 10;
-  var SOTTO = ['ricette', 'foto', 'originali', 'pdf', 'backup', 'da-importare'];
+  var SOTTO = ['ricette', 'foto', 'originali', 'pdf', 'esportazioni', 'backup', 'da-importare'];
   var dbp = null;
 
   function db() {
@@ -97,7 +98,7 @@
       return p.then(function (h) {
         return Promise.all(SOTTO.map(function (n) { return h.getDirectoryHandle(n, { create: true }); }))
           .then(function () { return h.getFileHandle('LEGGIMI.txt', { create: true }); })
-          .then(function (fh) { return scriviFile(fh, 'Cartella del Ricettario di casa (autore: rupi7800-blip)\n\nricette/       una scheda .json e una copia .md per ogni ricetta\nfoto/          foto delle ricette\noriginali/     file importati (pdf, word, excel…)\npdf/           PDF creati dall\'app\nbackup/        backup completi (ultimi ' + MAXBK + ')\nda-importare/  metti qui dei file e premi "Importa dalla cartella" nell\'app\n'); })
+          .then(function (fh) { return scriviFile(fh, 'Cartella del Ricettario di casa (autore: rupi7800-blip)\n\nricette/       una scheda .json e una copia .md per ogni ricetta\nfoto/          foto delle ricette\noriginali/     file importati (pdf, word, excel…)\npdf/           PDF creati dall\'app\nesportazioni/  file Excel esportati\nbackup/        backup completi (ultimi ' + MAXBK + ')\nda-importare/  metti qui dei file e premi "Importa dalla cartella" nell\'app\n'); })
           .then(function () { return kvSet('cartella', h); }).then(function () { return h; });
       });
     });

@@ -1,9 +1,10 @@
 {
-  "version": "3.2.1",
+  "version": "3.3.0",
   "date": "22/12/2026",
   "notes": [
     "Nuovo nome: Ricettario di casa, con una nuova icona (quaderno aperto con erbe e boccetta)",
     "Categorie personalizzabili: rinomina, cambia icona, riordina, aggiungi, unisci ed elimina; nuove categorie per detersivi, cosmetici e unguenti, oli essenziali",
-    "Filtro per tag nell'elenco (anche più tag insieme) e tag cliccabili nelle ricette"
+    "Filtro per tag nell'elenco (anche più tag insieme) e tag cliccabili nelle ricette",
+    "Esportazione in Excel: le mie ricette, le preferite, tutte o l'elenco filtrato; il file si può modificare e reimportare"
   ]
 }

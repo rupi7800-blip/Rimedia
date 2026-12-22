@@ -231,6 +231,26 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   check(await p.evaluate(() => iconaCat('Dessert') === '🎂' && !CAT.lista.some(c => c.n === 'Dolci')), 'categorie personalizzate ricordate dopo il ricaricamento');
   await p.screenshot({ path: F('07-elenco-tag.png') }); await vai('categorie'); await p.screenshot({ path: F('08-categorie.png'), fullPage: true });
 
+  console.log('8c. Esportazione in Excel');
+  await vai('cartella'); const fx = await scaricaDa(() => p.click('[data-a="xls"][data-v="mie"]'));
+  const wbx = XLSX.read(fs.readFileSync(fx)); const rx = XLSX.utils.sheet_to_json(wbx.Sheets.Ricette, { header: 1, defval: '' }); const ix = XLSX.utils.sheet_to_json(wbx.Sheets.Ingredienti, { header: 1, defval: '' });
+  const nMie = await p.evaluate(() => MIE.length);
+  check(/\.xlsx$/.test(fx) && wbx.SheetNames.join() === 'Ricette,Ingredienti' && rx.length === nMie + 1 && rx[0].slice(0, 7).join('|') === 'Titolo|Categoria|Porzioni|Tempo|Difficoltà|Ingredienti|Procedimento', 'file Excel con fogli Ricette e Ingredienti: ' + (rx.length - 1) + ' ricette');
+  const las = rx.find(r => r[0] === 'Lasagne della domenica');
+  check(las && /sfoglia \| 500 g/.test(las[5]) && /Inforna a 180 °C/.test(las[6]) && /forno/.test(las[8]), 'ricetta completa nel foglio (ingredienti, procedimento, tag)');
+  check(ix.length > nMie && ix.some(r => r[0] === 'Lasagne della domenica' && r[1] === 'ragù' && r[2] === '600 g'), 'foglio Ingredienti: un ingrediente per riga (' + (ix.length - 1) + ')');
+  const espo = await p.evaluate(async () => { const a = []; for await (const [m] of (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario di casa')).getDirectoryHandle('esportazioni')).entries()) a.push(m); return a; });
+  check(espo.some(n => /\.xlsx$/.test(n)), 'copia del file Excel salvata in esportazioni/');
+  await vai('importa'); await p.setInputFiles('#impFile', fx); await p.waitForSelector('#impStato .note', { timeout: 20000 });
+  const rimp = await p.evaluate(() => ({ n: PEND.length, l: PEND.find(x => x.r.t === 'Lasagne della domenica') }));
+  check(rimp.n === nMie && rimp.l && rimp.l.r.ing.length === 4 && rimp.l.r.st.length === 2, 'il file esportato si reimporta: ' + rimp.n + ' ricette (il foglio Ingredienti non crea doppioni)');
+  await p.click('[data-a="imp-svuota"]');
+  await vai('ricette'); await p.click('[data-a="fcat"][data-v="Primi"]'); await p.waitForTimeout(200);
+  const nPrimi = await p.$$eval('#lista .rc', x => x.length); const fx2 = await scaricaDa(() => p.click('[data-a="xls-elenco"]'));
+  const rx2 = XLSX.utils.sheet_to_json(XLSX.read(fs.readFileSync(fx2)).Sheets.Ricette, { header: 1, defval: '' });
+  check(nPrimi > 0 && rx2.length === nPrimi + 1 && rx2.slice(1).every(r => r[1] === 'Primi'), 'esportazione dell\'elenco filtrato («Primi»): ' + nPrimi + ' ricette');
+  await p.click('[data-a="fcat"][data-v="tutte"]');
+
   console.log('9. Smartphone e computer');
   for (const v of ['ricette', 'nuova', 'importa', 'cerca', 'cartella', 'categorie', 'r/' + encodeURIComponent(lid), 'ia/' + encodeURIComponent(lid)]) { await vai(v); const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (ov > 0) check(false, 'scorrimento orizzontale in ' + v + ': ' + ov + 'px'); }
   check(true, 'controllo scorrimento orizzontale completato');
