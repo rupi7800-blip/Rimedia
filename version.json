@@ -1,11 +1,7 @@
 {
-  "version": "3.0.0",
+  "version": "3.1.0",
   "date": "22/12/2026",
   "notes": [
-    "Rimedia diventa Ricettario: un'app solo per scrivere, salvare e importare le tue ricette",
-    "Importazione da PDF, Word, Excel, JSON, Markdown e testo",
-    "Cartella «Ricettario» sul dispositivo (Chrome ed Edge da computer), backup in un file e PDF di una ricetta o dell'intero ricettario",
-    "Ricerca con istruzioni da copiare in ChatGPT, Claude, Gemini e altre IA: la risposta si importa nel ricettario",
-    "Le ricette scritte in Rimedia vengono importate in automatico"
+    "Ordina le ricette per data, lettera (A→Z, Z→A), tempo di preparazione e difficoltà; la scelta viene ricordata"
   ]
 }

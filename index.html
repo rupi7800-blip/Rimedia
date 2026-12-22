@@ -170,7 +170,7 @@ async function copia(t){try{await navigator.clipboard.writeText(t);return true;}
 
 /* ---------- stato ---------- */
 const BASE=(window.RICETTE_BASE||[]).map(r=>Object.assign({base:true},r));
-let MIE=[],PREF=new Set(),IMP={mostraBase:true,titolo:"Il mio Ricettario"};
+let MIE=[],PREF=new Set(),IMP={mostraBase:true,titolo:"Il mio Ricettario",ordine:"auto"};
 let filt={q:"",cat:"tutte",orig:"tutte"};
 let ED=null,PEND=[],FOTOURL={};
 async function carica(){MIE=await A.tutte();PREF=new Set(await A.kvGet("preferite")||[]);IMP=Object.assign(IMP,await A.kvGet("impostazioni")||{});}
@@ -187,10 +187,35 @@ function cerca(q,lista){
   return lista.map(r=>{const x=testoRicerca(r);let sc=0;for(const w of parole){const s=w.length>4?w.replace(/[aeio]$/,""):w;const h=x.t.includes(s)?5:x.m.includes(s)?3:x.b.includes(s)?1:0;if(!h)return null;sc+=h;}return {r,sc};}).filter(Boolean).sort((a,b)=>b.sc-a.sc).map(x=>x.r);
 }
 
+/* ---------- ordinamento ---------- */
+const ORDINI=[["auto",""],["recenti","Data: più recenti"],["vecchie","Data: meno recenti"],["az","Lettera: A → Z"],["za","Lettera: Z → A"],["veloci","Tempo: più veloci"],["lunghe","Tempo: più lunghe"],["facili","Difficoltà: dalla più facile"],["difficili","Difficoltà: dalla più impegnativa"]];
+// minuti indicativi dal campo tempo ("1 h 30 min", "20 min + 2 h frigo", "6–8 h", "2 settimane"); senza tempo: in fondo
+function minuti(t){
+  const u={settiman:10080,giorn:1440,notte:600,or:60,h:60,min:1,"'":1};let tot=0,trovato=false;
+  String(t||"").toLowerCase().replace(/(\d+(?:[.,]\d+)?)(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?\s*(settiman|giorn|notte|ore|ora|h|min|')/g,(m,n,un)=>{tot+=parseFloat(n.replace(",","."))*u[un.startsWith("or")?"or":un];trovato=true;return m;});
+  if(!trovato&&/una notte/.test(String(t).toLowerCase())){tot=600;trovato=true;}
+  return trovato?tot:Infinity;
+}
+const livello=d=>({facile:1,media:2,impegnativa:3,difficile:3})[norm(d).split(" ")[0]]||0;
+function ordina(l,ord){
+  const az=(a,b)=>a.t.localeCompare(b.t,"it",{sensitivity:"base"});
+  const data=r=>r.mod||r.creata||0;
+  const ultimi=(va,vb,cmp)=>va===vb?0:va==null?1:vb==null?-1:cmp(va,vb);
+  const f={
+    recenti:(a,b)=>data(b)-data(a)||az(a,b), vecchie:(a,b)=>(data(a)||Infinity)-(data(b)||Infinity)||az(a,b),
+    az, za:(a,b)=>az(b,a),
+    veloci:(a,b)=>ultimi(isFinite(minuti(a.tempo))?minuti(a.tempo):null,isFinite(minuti(b.tempo))?minuti(b.tempo):null,(x,y)=>x-y)||az(a,b),
+    lunghe:(a,b)=>ultimi(isFinite(minuti(a.tempo))?minuti(a.tempo):null,isFinite(minuti(b.tempo))?minuti(b.tempo):null,(x,y)=>y-x)||az(a,b),
+    facili:(a,b)=>ultimi(livello(a.diff)||null,livello(b.diff)||null,(x,y)=>x-y)||az(a,b),
+    difficili:(a,b)=>ultimi(livello(a.diff)||null,livello(b.diff)||null,(x,y)=>y-x)||az(a,b)
+  }[ord];
+  return f?l.slice().sort(f):l;
+}
+
 /* ---------- viste ---------- */
 const V={};
 function scheda(r){
-  return `<a class="rc" href="#r/${encodeURIComponent(r.id)}"><div class="em" data-foto="${esc(r.foto||"")}">${esc(r.e||"🍽️")}</div><div style="min-width:0"><h3>${esc(r.t)}</h3>${r.s?`<div class="sub">${esc(r.s.length>90?r.s.slice(0,88)+"…":r.s)}</div>`:""}<div class="meta">${r.cat?`<span class="tag">${esc(r.cat)}</span>`:""}${r.tempo?`<span class="tag">⏱ ${esc(r.tempo)}</span>`:""}${r.base?"":'<span class="tag mia">✍️ mia</span>'}${r.allegato?'<span class="tag">📎</span>':""}</div></div>${PREF.has(r.id)?'<span class="star" aria-label="preferita">★</span>':""}</a>`;
+  return `<a class="rc" href="#r/${encodeURIComponent(r.id)}"><div class="em" data-foto="${esc(r.foto||"")}">${esc(r.e||"🍽️")}</div><div style="min-width:0"><h3>${esc(r.t)}</h3>${r.s?`<div class="sub">${esc(r.s.length>90?r.s.slice(0,88)+"…":r.s)}</div>`:""}<div class="meta">${r.cat?`<span class="tag">${esc(r.cat)}</span>`:""}${r.tempo?`<span class="tag">⏱ ${esc(r.tempo)}</span>`:""}${r.diff?`<span class="tag">${esc(r.diff)}</span>`:""}${r.base?"":'<span class="tag mia">✍️ mia</span>'}${r.allegato?'<span class="tag">📎</span>':""}</div></div>${PREF.has(r.id)?'<span class="star" aria-label="preferita">★</span>':""}</a>`;
 }
 async function foto(){for(const el of document.querySelectorAll("[data-foto]")){const id=el.dataset.foto;if(!id)continue;const u=await fotoUrl({foto:id});if(u)el.innerHTML=`<img src="${u}" alt="">`;}}
 V.ricette=()=>{
@@ -198,11 +223,13 @@ V.ricette=()=>{
   if(filt.orig==="mie")l=l.filter(r=>!r.base);else if(filt.orig==="base")l=l.filter(r=>r.base);else if(filt.orig==="pref")l=l.filter(r=>PREF.has(r.id));
   const perCat=l;if(filt.cat!=="tutte")l=l.filter(r=>(r.cat||"Altro")===filt.cat);
   if(filt.q)l=cerca(filt.q,l);
+  const ord=IMP.ordine||"auto";if(ord!=="auto")l=ordina(l,ord);else if(!filt.q)l=ordina(l,"recenti");
   const cats=[...new Set(perCat.map(r=>r.cat||"Altro"))].sort((a,b)=>(CATEGORIE.indexOf(a)+1||99)-(CATEGORIE.indexOf(b)+1||99));
   const orig=[["tutte","Tutte"],["mie","✍️ Le mie ("+MIE.length+")"],["pref","★ Preferite ("+PREF.size+")"]].concat(IMP.mostraBase?[["base","📗 Di base ("+BASE.length+")"]]:[]);
   return `<div class="sec-head"><div><h1>📖 ${esc(IMP.titolo)}</h1><p>${MIE.length?MIE.length+(MIE.length===1?" ricetta tua":" ricette tue"):"Non hai ancora ricette tue"}${IMP.mostraBase?" e "+BASE.length+" ricette di base":""}.</p></div><div class="row"><a class="btn" href="#nuova">✍️ Nuova</a><a class="btn sec" href="#importa">📥 Importa</a></div></div>
   ${!MIE.length?`<div class="panel"><h3>Inizia il tuo ricettario</h3><div class="row" style="margin-top:6px"><a class="btn soft" href="#nuova">✍️ Scrivi una ricetta</a><a class="btn soft" href="#importa">📥 Carica file (PDF, Word, Excel, JSON, MD, TXT)</a><a class="btn soft" href="#cerca">🔎 Fatti aiutare da un'IA</a></div></div>`:""}
   <div class="panel"><div class="row"><input class="inp" id="lq" type="search" placeholder="Cerca per nome, ingrediente, categoria, tag…" value="${esc(filt.q)}" autocomplete="off">${filt.q?'<button class="btn sm sec" data-a="lq-azzera">Azzera</button>':""}</div>
+   <div class="row" style="margin-top:10px"><label for="ordina" class="hint" style="font-weight:700">Ordina per</label><select class="inp" id="ordina" style="flex:0 1 auto;width:auto;min-width:0;padding:7px 10px">${ORDINI.map(([k,n])=>`<option value="${k}" ${(IMP.ordine||"auto")===k?"selected":""}>${k==="auto"?(filt.q?"Più pertinenti":"Data: più recenti (automatico)"):n}</option>`).join("")}</select></div>
    <div class="chips">${orig.map(([k,n])=>`<button class="chip ${filt.orig===k?"on":""}" data-a="forig" data-v="${k}">${n}</button>`).join("")}</div>
    <div class="chips"><button class="chip ${filt.cat==="tutte"?"on":""}" data-a="fcat" data-v="tutte">Tutte le categorie</button>${cats.map(c=>`<button class="chip ${filt.cat===c?"on":""}" data-a="fcat" data-v="${esc(c)}">${esc(c)} (${perCat.filter(r=>(r.cat||"Altro")===c).length})</button>`).join("")}</div></div>
   <div class="grid" id="lista">${l.map(scheda).join("")||`<div class="empty">Nessuna ricetta trovata.${filt.q?` <a href="#cerca" data-a="cerca-ia" data-v="${esc(filt.q)}">Chiedi a un'IA una ricetta per «${esc(filt.q)}»</a>`:""}</div>`}</div>`;
@@ -399,6 +426,7 @@ function render(){
 }
 window.addEventListener("hashchange",()=>{const [v]=rotta();if(v!=="nuova"&&v!=="modifica")ED=null;render();window.scrollTo(0,0);});
 function bind(v){
+  const os=$("#ordina");if(os)os.onchange=async()=>{IMP.ordine=os.value;await A.kvSet("impostazioni",IMP);render();};
   const lq=$("#lq");if(lq)lq.oninput=e=>{filt.q=e.target.value;const pos=e.target.selectionStart;render();const n=$("#lq");n.focus();n.setSelectionRange(pos,pos);};
   const cf=$("#cForm");if(cf)cf.onsubmit=e=>{e.preventDefault();filt.q2=$("#cIn").value.trim();if(filt.q2&&!RIC.cosa){RIC.cosa=filt.q2;}render();};
   document.querySelectorAll("[data-ric]").forEach(el=>{const ev=el.tagName==="SELECT"||el.type==="checkbox"?"onchange":"oninput";el[ev]=()=>{RIC[el.dataset.ric]=el.type==="checkbox"?el.checked:el.value;const t=$("#i-testo");if(!RIC.modificato&&t){RIC.testo=promptRicerca();t.value=RIC.testo;}};});
@@ -483,6 +511,6 @@ async function migraRimedia(forza){
   render();
 })();
 </script>
-<script src="aggiornamenti.js" data-version="3.0.0"></script>
+<script src="aggiornamenti.js" data-version="3.1.0"></script>
 </body>
 </html>

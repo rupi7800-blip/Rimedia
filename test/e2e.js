@@ -177,6 +177,17 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   await p.click('[data-a="copia-mod"]'); await p.waitForSelector('#e-t'); check(await p.$eval('#e-t', e => e.value) === 'Panzanella', 'copia della ricetta di base nell\'editor');
   await vai('ricette'); await p.fill('#lq', 'pinoli'); await p.waitForTimeout(200);
   check((await p.$$eval('#lista .rc h3', x => x.map(e => e.textContent))).includes('Pesto di rucola'), 'ricerca nell\'elenco per ingrediente');
+  await p.click('[data-a="lq-azzera"]'); await p.waitForTimeout(200);
+  const ordine = async v => { await p.selectOption('#ordina', v); await p.waitForTimeout(250); return p.evaluate(() => [...document.querySelectorAll('#lista .rc')].map(a => { const id = decodeURIComponent(a.getAttribute('href').slice(3)); const r = trova(id); return { t: r.t, m: minuti(r.tempo), d: livello(r.diff), data: r.mod || r.creata || 0 }; })); };
+  let o = await ordine('az'); check(o.length > 90 && o.every((x, i) => !i || o[i - 1].t.localeCompare(x.t, 'it', { sensitivity: 'base' }) <= 0), 'ordine A → Z (' + o[0].t + ', ' + o[1].t + '…)');
+  o = await ordine('za'); check(o.every((x, i) => !i || o[i - 1].t.localeCompare(x.t, 'it', { sensitivity: 'base' }) >= 0), 'ordine Z → A');
+  o = await ordine('veloci'); const conT = o.filter(x => isFinite(x.m)); check(conT.length > 50 && conT.every((x, i) => !i || conT[i - 1].m <= x.m) && o.slice(conT.length).every(x => !isFinite(x.m)), 'ordine per tempo: prima ' + o[0].t + ' (' + o[0].m + ' min), senza tempo in fondo');
+  o = await ordine('lunghe'); check(o[0].m >= o[1].m && o[0].m > 10000, 'ordine per tempo più lungo: ' + o[0].t);
+  o = await ordine('facili'); const conD = o.filter(x => x.d); check(conD.every((x, i) => !i || conD[i - 1].d <= x.d) && o.slice(conD.length).every(x => !x.d), 'ordine per difficoltà (dalla più facile)');
+  o = await ordine('difficili'); check(o[0].d === 3, 'ordine per difficoltà (dalla più impegnativa): ' + o[0].t);
+  o = await ordine('recenti'); const mie = o.filter(x => x.data); check(mie.length >= 12 && mie.every((x, i) => !i || mie[i - 1].data >= x.data) && o.indexOf(mie[mie.length - 1]) < o.findIndex(x => !x.data), 'ordine per data: le mie ricette più recenti in cima');
+  await ordine('az'); await p.reload(); await p.waitForSelector('#lista'); await p.waitForTimeout(300);
+  check(await p.$eval('#ordina', e => e.value) === 'az', 'la scelta dell\'ordine viene ricordata');
 
   console.log('9. Smartphone e computer');
   for (const v of ['ricette', 'nuova', 'importa', 'cerca', 'cartella', 'r/' + encodeURIComponent(lid), 'ia/' + encodeURIComponent(lid)]) { await vai(v); const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (ov > 0) check(false, 'scorrimento orizzontale in ' + v + ': ' + ov + 'px'); }
