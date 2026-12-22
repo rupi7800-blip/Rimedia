@@ -42,7 +42,7 @@ fs.writeFileSync(F('foglio.csv'), 'Titolo;Categoria;Porzioni;Ingredienti;Procedi
 global.window = {}; global.self = global; // SheetJS in Node per creare un vero .xlsx
 const XLSX = require(path.join(ROOT, 'vendor/xlsx.full.min.js'));
 const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Titolo', 'Categoria', 'Porzioni', 'Ingredienti', 'Procedimento', 'Tag'], ['Frittata di zucchine', 'Secondi', '2', 'uova | 4\nzucchine | 2', 'Sbatti le uova.\nCuoci in padella.', 'veloce, estate'], ['Insalata di farro', 'Contorni e insalate', '4', 'farro | 300 g', 'Cuoci il farro.', '']]), 'Ricette');
-XLSX.writeFile(wb, F('ricette.xlsx'));
+fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }));
 
 (async () => {
   await new Promise(r => srv.listen(0, r)); const URL0 = 'http://localhost:' + srv.address().port + '/index.html';
