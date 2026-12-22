@@ -162,7 +162,9 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   await vai('cartella'); await p.setInputFiles('#bkFile', fbk); await p.waitForTimeout(1500);
   const rip = await p.evaluate(async () => { const l = MIE.find(r => r.t === 'Lasagne della domenica'); return { n: MIE.length, foto: !!(l && await Archivio.fileGet(l.foto)) }; });
   check(rip.n === 12 && rip.foto, 'ripristino completo con foto: ' + rip.n + ' ricette');
+  const nErr = errs.length;
   const atom = await p.evaluate(async () => { const prima = (await Archivio.tutte()).length; let err = ''; try { await Archivio.ripristina({ ricette: [{ id: 'x', t: 'x' }], file: { rotto: 'data:non-valido' } }, 'sostituisci'); } catch (e) { err = e.message; } return { prima, dopo: (await Archivio.tutte()).length, err }; });
+  await p.waitForTimeout(200); for (let i = errs.length - 1; i >= nErr; i--) if (/ERR_INVALID_URL/.test(errs[i])) errs.splice(i, 1); // errore atteso: il backup di prova è volutamente danneggiato
   check(atom.err && atom.dopo === atom.prima, 'backup danneggiato: ripristino annullato senza perdere nulla (' + atom.dopo + ' ricette)');
   const conc = await p.evaluate(async () => { const r = await Archivio.salva({ id: 'r-conc', t: 'Titolo uno', ing: [], st: [], tag: [] }); await Archivio.salva(Object.assign({}, r, { t: 'Titolo due', note: 'nuova' })); await new Promise(x => setTimeout(x, 1500)); const v = await Archivio.prendi('r-conc'); await Archivio.elimina('r-conc'); return v; });
   check(conc && conc.t === 'Titolo due' && conc.note === 'nuova', 'la scrittura nella cartella non sovrascrive una modifica appena salvata');
