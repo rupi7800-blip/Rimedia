@@ -127,7 +127,7 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   check(dopo.g && dopo.g.cat === 'Primi' && dopo.g.allegato && /gnocchi\.docx/.test(dopo.g.allegato.nome), 'Gnocchi salvati con correzione e file originale collegato');
   // importa dalla cartella da-importare
   await p.evaluate(async () => { const d = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario')).getDirectoryHandle('da-importare'); const w = await (await d.getFileHandle('cartella.txt', { create: true })).createWritable(); await w.write('Biscotti al burro\nIngredienti\n- burro 100 g\nProcedimento\n1. Impasta e inforna'); await w.close(); });
-  await p.click('[data-a="imp-cartella"]'); await p.waitForSelector('#impStato .note'); await p.click('[data-a="imp-salva"]'); await p.waitForTimeout(800);
+  await vai('importa'); await p.click('[data-a="imp-cartella"]'); await p.waitForSelector('#impStato .note'); await p.click('[data-a="imp-salva"]'); await p.waitForTimeout(800);
   const cart2 = await p.evaluate(async () => { const r = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario'); const n = async d => { const a = []; for await (const [m] of (await r.getDirectoryHandle(d)).entries()) a.push(m); return a; }; return { da: await n('da-importare'), orig: await n('originali') }; });
   check(await p.evaluate(() => MIE.some(r => r.t === 'Biscotti al burro')) && !cart2.da.length && cart2.orig.includes('cartella.txt'), 'importazione dalla cartella: file spostato in originali/');
 
