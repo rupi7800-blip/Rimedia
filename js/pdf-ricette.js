@@ -52,10 +52,12 @@
       titoletto('Ingredienti');
       r.ing.forEach(function (x) {
         var nome = t(x[0]), q = t(x[1]);
-        doc.setFontSize(11); var linee = doc.splitTextToSize(nome, LARG - 48), h = 11 * 0.3528 * 1.4;
+        doc.setFontSize(11); var linee = doc.splitTextToSize(nome, LARG - 53), h = 11 * 0.3528 * 1.4;
         spazio(h * linee.length);
         doc.setFont('helvetica', 'normal'); doc.setTextColor(30, 30, 30);
-        linee.forEach(function (l, i) { doc.text((i ? '   ' : '-  ') + l, M + 2, y + h * 0.75 + i * h); });
+        // quadratino da spuntare a mano sulla carta stampata
+        doc.setDrawColor(150, 150, 150); doc.setLineWidth(0.3); doc.rect(M + 1, y + h * 0.75 - 3, 3.2, 3.2);
+        linee.forEach(function (l, i) { doc.text(l, M + 7, y + h * 0.75 + i * h); });
         if (q) { doc.setTextColor.apply(doc, GRIGIO); doc.text(q, W - M, y + h * 0.75, { align: 'right', maxWidth: 46 }); }
         y += h * linee.length;
       });

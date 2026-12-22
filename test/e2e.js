@@ -84,8 +84,19 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   check(await p.evaluate(id => !!MIE.find(r => r.id === id && r.foto && r.e === '🍝' && r.ing.length === 4 && r.tag.includes('forno')), lid), 'ricetta salvata con foto, icona, ingredienti e tag');
   await p.waitForSelector('#dFoto[src^="blob:"]', { timeout: 3000 }).then(() => check(true, 'foto visibile nella scheda')).catch(() => check(false, 'foto visibile nella scheda'));
   await p.click('[data-a="porz"][data-v="1"]'); await p.click('[data-a="porz"][data-v="1"]');
-  const q6 = await p.$$eval('.ing li span:last-child', x => x.map(e => e.textContent));
+  const q6 = await p.$$eval('.ing li .q', x => x.map(e => e.textContent));
   check(q6[0] === '750 g' && q6[2] === '0,8 l', 'porzioni 4→6: ' + q6.join(', '));
+  const box = await p.$eval('.ingbox', e => ({ bg: getComputedStyle(e).backgroundColor, ing: e.querySelectorAll('.ing li').length, passiDentro: e.querySelectorAll('.passo').length }));
+  check(box.bg === 'rgb(255, 255, 255)' && box.ing === 4 && box.passiDentro === 0, 'ingredienti in un riquadro bianco, separato dal procedimento');
+  await p.click('[data-a="spunta"][data-k="i1"]'); await p.click('[data-a="spunta"][data-k="p0"]'); await p.waitForTimeout(150);
+  check(await p.evaluate(() => document.querySelector('[data-k="i1"]').closest('li').classList.contains('fatto') && document.querySelector('[data-k="p0"]').closest('li').classList.contains('fatto') && getComputedStyle(document.querySelector('.fatto .nome')).textDecorationLine === 'line-through'), 'caselle da spuntare per ingredienti e passaggi (testo barrato)');
+  await p.click('.ingbox .spunta:has([data-k="i2"]) .nome'); await p.waitForTimeout(150);
+  check(await p.$eval('[data-k="i2"]', e => e.checked), 'si spunta anche toccando il nome dell\'ingrediente');
+  await p.click('[data-a="porz"][data-v="-1"]'); await p.waitForTimeout(150); await p.reload(); await p.waitForSelector('.ingbox');
+  check(await p.evaluate(() => ['i1', 'i2', 'p0'].every(k => document.querySelector(`[data-k="${k}"]`).checked) && !document.querySelector('[data-k="i0"]').checked), 'le spunte restano cambiando porzioni e ricaricando la pagina');
+  await p.click('[data-a="spunte-azzera"]'); await p.waitForTimeout(150);
+  check(await p.evaluate(() => !document.querySelector('.ingbox input:checked') && !document.querySelector('.passo input:checked')), '«Togli tutte le spunte» azzera le caselle');
+  await p.click('[data-a="porz"][data-v="1"]'); await p.waitForTimeout(150);
   await p.screenshot({ path: F('02-ricetta.png'), fullPage: true });
 
   console.log('3. PDF della ricetta');

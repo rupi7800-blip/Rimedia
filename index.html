@@ -97,9 +97,18 @@ textarea.inp{min-height:96px;resize:vertical}
 .facts b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 h4.sez{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 0 6px}
 .ing{list-style:none;padding:0;margin:0;display:grid;gap:2px}
-.ing li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #EFE8DA;font-size:15px}
-.ing li span:last-child{color:var(--muted);text-align:right;white-space:nowrap}
+.ing li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid #EFE8DA;font-size:15px}
+.ing li:last-child{border-bottom:0}
+.ing li .q{color:var(--muted);text-align:right;white-space:nowrap}
 ol.steps{margin:0;padding-left:22px;display:grid;gap:8px}
+/* riquadro bianco degli ingredienti, distinto dal procedimento */
+.ingbox{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:4px 14px 8px;margin-top:16px;box-shadow:var(--shadow)}
+.ingbox h4.sez{margin-top:10px}
+.spunta{display:flex;align-items:flex-start;gap:10px;cursor:pointer;flex:1;min-width:0}
+.spunta input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--sage);cursor:pointer}
+.fatto .nome,.fatto .q,.passo.fatto .testo{text-decoration:line-through;color:var(--muted)}
+ol.passi{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.passo .n{flex:none;font-weight:700;color:var(--forest);min-width:1.4em}
 .note{border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px;white-space:pre-wrap}
 .note.tip{background:var(--sage-l)} .note.warn{background:var(--terra-l)} .note.info{background:var(--ochre-l)}
 .scal{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px}
@@ -298,6 +307,10 @@ function scalaQ(q,k){
     v*=k;const r=v>=10?Math.round(v):Math.round(v*10)/10;return String(r).replace(".",",");});
 }
 let SCALA={};
+let SPUNTE={};try{SPUNTE=JSON.parse(sessionStorage.getItem("spunte")||"{}")||{};}catch(e){SPUNTE={};}
+const spuntato=(id,k)=>!!(SPUNTE[id]&&SPUNTE[id][k]);
+const haSpunte=id=>!!(SPUNTE[id]&&Object.keys(SPUNTE[id]).length);
+function salvaSpunte(){try{sessionStorage.setItem("spunte",JSON.stringify(SPUNTE));}catch(e){}}
 V.r=id=>{
   const r=trova(id);if(!r)return `<div class="empty">Ricetta non trovata. <a href="#ricette">Torna alle ricette</a></div>`;
   const p0=porzNum(r.porz),p=SCALA[id]||p0,k=p0?p/p0:1;
@@ -316,8 +329,8 @@ V.r=id=>{
    ${r.allegato?`<button class="btn sec" data-a="originale" data-id="${esc(id)}">📎 File originale</button>`:""}
    ${r.base?"":`<button class="btn danger" data-a="elimina" data-id="${esc(id)}">🗑️ Elimina</button>`}
   </div>
-  ${r.ing&&r.ing.length?`<h4 class="sez">Ingredienti ${p0?`<span class="scal" style="margin-left:8px;vertical-align:middle"><button data-a="porz" data-id="${esc(id)}" data-v="-1" aria-label="Meno porzioni">−</button><b>${p} pers.</b><button data-a="porz" data-id="${esc(id)}" data-v="1" aria-label="Più porzioni">+</button></span>`:""}</h4><ul class="ing">${r.ing.map(([n,q])=>`<li><span>${esc(n)}</span><span>${esc(scalaQ(q,k))}</span></li>`).join("")}</ul>`:""}
-  ${r.st&&r.st.length?`<h4 class="sez">Procedimento</h4><ol class="steps">${r.st.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`:""}
+  ${r.ing&&r.ing.length?`<div class="ingbox"><h4 class="sez">Ingredienti ${p0?`<span class="scal" style="margin-left:8px;vertical-align:middle"><button data-a="porz" data-id="${esc(id)}" data-v="-1" aria-label="Meno porzioni">−</button><b>${p} pers.</b><button data-a="porz" data-id="${esc(id)}" data-v="1" aria-label="Più porzioni">+</button></span>`:""}</h4><ul class="ing">${r.ing.map(([n,q],x)=>{const f=spuntato(id,"i"+x);return `<li class="${f?"fatto":""}"><label class="spunta"><input type="checkbox" data-a="spunta" data-id="${esc(id)}" data-k="i${x}" ${f?"checked":""} aria-label="Spunta ${esc(n)}"><span class="nome">${esc(n)}</span></label><span class="q">${esc(scalaQ(q,k))}</span></li>`;}).join("")}</ul>${haSpunte(id)?`<div class="acts" style="margin:6px 0 2px"><button class="btn sm sec" data-a="spunte-azzera" data-id="${esc(id)}">Togli tutte le spunte</button></div>`:""}</div>`:""}
+  ${r.st&&r.st.length?`<h4 class="sez">Procedimento</h4><ol class="passi">${r.st.map((t,x)=>{const f=spuntato(id,"p"+x);return `<li class="passo ${f?"fatto":""}"><label class="spunta"><input type="checkbox" data-a="spunta" data-id="${esc(id)}" data-k="p${x}" ${f?"checked":""} aria-label="Passo ${x+1} fatto"><span class="n">${x+1}.</span><span class="testo">${esc(t)}</span></label></li>`;}).join("")}</ol>`:""}
   ${r.note?`<h4 class="sez">Note</h4><div class="note info">${esc(r.note)}</div>`:""}
   ${r.fonte?`<p class="hint" style="margin-top:14px">Fonte: ${/^https?:\/\//.test(r.fonte)?`<a href="${esc(r.fonte)}" target="_blank" rel="noopener">${esc(r.fonte)}</a>`:esc(r.fonte)}</p>`:""}
   </div>`;
@@ -545,6 +558,9 @@ document.addEventListener("click",async e=>{
   else if(a==="lq-azzera"){filt.q="";render();}
   else if(a==="cerca-ia"){RIC.cosa=el.dataset.v;RIC.modificato=false;}
   else if(a==="pref"){await togglePref(id);render();}
+  else if(a==="spunta"){const k=el.dataset.k;SPUNTE[id]=SPUNTE[id]||{};if(el.checked)SPUNTE[id][k]=1;else delete SPUNTE[id][k];if(!Object.keys(SPUNTE[id]).length)delete SPUNTE[id];salvaSpunte();
+    el.closest("li").classList.toggle("fatto",el.checked);const box=el.closest(".ingbox"),az=document.querySelector('[data-a="spunte-azzera"]');if(!!az!==haSpunte(id))render();}
+  else if(a==="spunte-azzera"){delete SPUNTE[id];salvaSpunte();render();}
   else if(a==="porz"){const r=trova(id),p0=porzNum(r.porz);SCALA[id]=Math.max(1,(SCALA[id]||p0)+(+el.dataset.v));render();}
   else if(a==="copia-mod"){const r=trova(id),c=JSON.parse(JSON.stringify(r));delete c.id;delete c.base;c.note=(c.note?c.note+"\n":"")+"Copiata dal ricettario di base.";ED={id:null,r:nuovaBozza(c),incolla:"",keep:true};location.hash="nuova";}
   else if(a==="pdf"){toast("Creo il PDF…");const r=trova(id),x=await PdfRicette.ricetta(conCat(r));scarica(x.blob,x.nome);const dove=await A.scriviIn("pdf",x.nome,x.blob).catch(()=>null);toast(dove?"PDF scaricato e salvato in "+dove:"PDF scaricato",3500);}
@@ -611,6 +627,6 @@ async function migraRimedia(forza){
   render();
 })();
 </script>
-<script src="aggiornamenti.js" data-version="3.3.0"></script>
+<script src="aggiornamenti.js" data-version="3.4.0"></script>
 </body>
 </html>
