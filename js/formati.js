@@ -186,7 +186,7 @@
     var csv = estensione(file.name) === 'csv';
     return carica('xlsx.full.min.js').then(function () { return csv ? file.text() : file.arrayBuffer(); }).then(function (buf) {
       // CSV: riconosce il separatore (il punto e virgola è quello dell'Excel italiano)
-      var wb = csv ? window.XLSX.read(buf.replace(/^\uFEFF/, ''), { type: 'string', FS: separatore(buf) }) : window.XLSX.read(buf, { type: 'array' }), out = [], liberi = [];
+      var wb = csv ? window.XLSX.read(buf.replace(/^\uFEFF/, ''), { type: 'string', FS: separatore(buf) }) : window.XLSX.read(buf, { type: 'array' }), out = [];
       wb.SheetNames.forEach(function (nome) {
         var righeF = window.XLSX.utils.sheet_to_json(wb.Sheets[nome], { header: 1, defval: '', raw: false }).filter(function (r) { return r.some(function (c) { return String(c).trim(); }); });
         if (!righeF.length) return;
@@ -201,15 +201,15 @@
             if (o.st) o.st = /\n/.test(o.st) ? righe(o.st) : o.st.split(/(?<=\.)\s+(?=[A-ZÀ-Ú])/).map(function (s) { return s.trim(); }).filter(Boolean);
             out.push(normalizza(o));
           });
+        } else if (intest[0] === 'nome ricetta' && intest[1] === 'ingrediente') {
+          // foglio «Ingredienti» creato dall'esportazione dell'app: è un riepilogo, non una ricetta
         } else {
           // foglio libero: lo leggo come testo (titolo dal nome del foglio se manca)
           var testo = righeF.map(function (r) { return r.filter(function (c) { return String(c).trim(); }).join(' | '); }).join('\n');
-          var r = daTesto(testo); if (r.t === 'Ricetta importata' && nome) r.t = nome; liberi.push(r);
+          var r = daTesto(testo); if (r.t === 'Ricetta importata' && nome) r.t = nome; out.push(r);
         }
       });
-      // i fogli senza colonna «Titolo» si leggono come testo solo se nel file non c'è una tabella di ricette
-      // (così il foglio «Ingredienti» di un'esportazione non diventa una ricetta)
-      return (out.length ? out : liberi).filter(Boolean);
+      return out.filter(Boolean);
     });
   }
   function separatore(t) { var r = String(t).split(/\r?\n/)[0] || '', c = function (ch) { return r.split(ch).length - 1; }; var x = [[';', c(';')], [',', c(',')], ['\t', c('\t')]].sort(function (a, b) { return b[1] - a[1]; }); return x[0][1] ? x[0][0] : ','; }

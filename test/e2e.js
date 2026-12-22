@@ -245,6 +245,12 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   const rimp = await p.evaluate(() => ({ n: PEND.length, l: PEND.find(x => x.r.t === 'Lasagne della domenica') }));
   check(rimp.n === nMie && rimp.l && rimp.l.r.ing.length === 4 && rimp.l.r.st.length === 2, 'il file esportato si reimporta: ' + rimp.n + ' ricette (il foglio Ingredienti non crea doppioni)');
   await p.click('[data-a="imp-svuota"]');
+  // un file dell'utente con una tabella di ricette e un foglio di testo libero: si leggono entrambi
+  const wbm = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wbm, XLSX.utils.aoa_to_sheet([['Titolo', 'Ingredienti'], ['Sugo semplice', 'pomodori | 500 g']]), 'Tabella'); XLSX.utils.book_append_sheet(wbm, XLSX.utils.aoa_to_sheet([['Sapone alla lavanda'], ['Ingredienti'], ['- sapone grattugiato 200 g'], ['Procedimento'], ['1. Sciogli e versa nello stampo']]), 'Appunti');
+  fs.writeFileSync(F('misto.xlsx'), XLSX.write(wbm, { type: 'buffer', bookType: 'xlsx' }));
+  await p.setInputFiles('#impFile', F('misto.xlsx')); await p.waitForSelector('#impStato .note', { timeout: 20000 });
+  check(await p.evaluate(() => PEND.length === 2 && PEND.some(x => x.r.t === 'Sugo semplice') && PEND.some(x => x.r.t === 'Sapone alla lavanda' && x.r.ing.length === 1)), 'file misto (tabella + foglio libero): importati entrambi');
+  await p.click('[data-a="imp-svuota"]');
   await vai('ricette'); await p.click('[data-a="fcat"][data-v="Primi"]'); await p.waitForTimeout(200);
   const nPrimi = await p.$$eval('#lista .rc', x => x.length); const fx2 = await scaricaDa(() => p.click('[data-a="xls-elenco"]'));
   const rx2 = XLSX.utils.sheet_to_json(XLSX.read(fs.readFileSync(fx2)).Sheets.Ricette, { header: 1, defval: '' });
