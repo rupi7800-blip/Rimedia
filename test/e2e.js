@@ -166,7 +166,7 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   console.log('8. PDF del ricettario e ricette di base');
   const fall = await scaricaDa(() => p.click('[data-a="pdf-tutto"][data-v="mie"]'));
   const ta = await testoPdf(fall);
-  check(/Indice/.test(ta.t) && /Gnocchi di patate/.test(ta.t) && ta.pagine >= 15, 'PDF del ricettario: ' + ta.pagine + ' pagine, con indice');
+  check(/Indice/.test(ta.t) && /Gnocchi di patate/.test(ta.t) && ta.pagine === 2 + 12, 'PDF del ricettario (copertina + indice + 12 ricette): ' + ta.pagine + ' pagine, con indice');
   await vai('r/b-r1'); check(await p.$('[data-a="copia-mod"]') !== null && await p.$('[data-a="elimina"]') === null, 'ricetta di base: copia e modifica, non eliminabile');
   await p.click('[data-a="copia-mod"]'); await p.waitForSelector('#e-t'); check(await p.$eval('#e-t', e => e.value) === 'Panzanella', 'copia della ricetta di base nell\'editor');
   await vai('ricette'); await p.fill('#lq', 'pinoli'); await p.waitForTimeout(200);
