@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Ricettario">
+  <rect width="512" height="512" rx="112" fill="#2F4A37"/>
+  <path d="M136 120h196a44 44 0 0 1 44 44v228a12 12 0 0 1-12 12H160a24 24 0 0 1-24-24z" fill="#F3EEE3"/>
+  <path d="M136 120v260a24 24 0 0 0 24 24h12V120z" fill="#D9CDB5"/>
+  <path d="M376 164v228a12 12 0 0 1-12 12" fill="none" stroke="#C9BBA0" stroke-width="6"/>
+  <g fill="none" stroke="#A65F3C" stroke-width="14" stroke-linecap="round">
+    <path d="M232 300h104"/><path d="M232 336h76"/>
+  </g>
+  <path d="M220 252c0-34 28-62 62-62s62 28 62 62z" fill="#6B8A63"/>
+  <path d="M212 252h140" stroke="#2F4A37" stroke-width="12" stroke-linecap="round"/>
+  <g fill="none" stroke="#B48A36" stroke-width="9" stroke-linecap="round">
+    <path d="M262 176c-10-14 10-22 0-38"/><path d="M296 176c-10-14 10-22 0-38"/>
+  </g>
+</svg>
