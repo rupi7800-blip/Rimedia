@@ -193,7 +193,7 @@ const ORDINI=[["auto",""],["recenti","Data: più recenti"],["vecchie","Data: men
 function minuti(t){
   const u={settiman:10080,giorn:1440,notte:600,or:60,h:60,min:1,"'":1};let tot=0,trovato=false;
   // "1h30" o "1 h 30" senza unità finale: i numeri dopo le ore sono minuti
-  String(t||"").toLowerCase().replace(/(\d)\s*h\s*(\d{1,2})(?!\s*(?:[\d.,]|min|h|ore|ora|'|settiman|giorn))/g,"$1 h $2 min").replace(/(\d+(?:[.,]\d+)?)(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?\s*(settiman|giorn|notte|ore|ora|h|min|')/g,(m,n,un)=>{tot+=parseFloat(n.replace(",","."))*u[un.startsWith("or")?"or":un];trovato=true;return m;});
+  String(t||"").toLowerCase().replace(/(\d)\s*h\s*(\d{1,2})(?!\s*(?:[\d.,–-]|min|h|ore|ora|'|settiman|giorn))/g,"$1 h $2 min").replace(/(\d+(?:[.,]\d+)?)(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?\s*(settiman|giorn|notte|ore|ora|h|min|')/g,(m,n,un)=>{tot+=parseFloat(n.replace(",","."))*u[un.startsWith("or")?"or":un];trovato=true;return m;});
   if(!trovato&&/una notte/.test(String(t).toLowerCase())){tot=600;trovato=true;}
   return trovato?tot:Infinity;
 }
