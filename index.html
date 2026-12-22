@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quaderno di cucina</title>
+<title>Ricettario di casa</title>
 <meta name="theme-color" content="#2F4A37">
-<meta name="description" content="Quaderno di cucina: scrivi, salva e importa le tue ricette di casa: cucina, tisane, detersivi, unguenti e preparati (PDF, Word, Excel, JSON, Markdown, testo), crea PDF e backup in una cartella sul tuo dispositivo.">
+<meta name="description" content="Ricettario di casa: scrivi, salva e importa le tue ricette di casa: cucina, tisane, detersivi, unguenti e preparati (PDF, Word, Excel, JSON, Markdown, testo), crea PDF e backup in una cartella sul tuo dispositivo.">
 <meta name="author" content="rupi7800-blip">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Quaderno di cucina">
+<meta name="apple-mobile-web-app-title" content="Ricettario di casa">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -124,8 +124,8 @@ ol.steps{margin:0;padding-left:22px;display:grid;gap:8px}
 <body>
 <header>
   <div class="top">
-    <a class="logo" href="#ricette" aria-label="Quaderno di cucina, elenco ricette"><img src="logo.svg" alt=""><b>Quaderno di cucina</b></a>
-    <form class="hsearch" id="hsForm" role="search"><input id="hsIn" type="search" placeholder="Cerca nel quaderno…" aria-label="Cerca nel quaderno" autocomplete="off"><button aria-label="Cerca">🔎</button></form>
+    <a class="logo" href="#ricette" aria-label="Ricettario di casa, elenco ricette"><img src="logo.svg" alt=""><b>Ricettario di casa</b></a>
+    <form class="hsearch" id="hsForm" role="search"><input id="hsIn" type="search" placeholder="Cerca nel ricettario…" aria-label="Cerca nel ricettario" autocomplete="off"><button aria-label="Cerca">🔎</button></form>
     <span data-update-slot></span>
     <button class="hbtn p" data-a="backup-rapido" title="Backup">💾 <span>Backup</span></button>
   </div>
@@ -154,7 +154,7 @@ ol.steps{margin:0;padding-left:22px;display:grid;gap:8px}
 <script src="js/ia.js"></script>
 <script>
 /* =========================================================
-   Quaderno di cucina — app (autore: rupi7800-blip)
+   Ricettario di casa — app (autore: rupi7800-blip)
    ========================================================= */
 const A=window.Archivio,F=window.Formati,IA=window.IstruzioniIA;
 // categorie predefinite (personalizzabili dall'utente: nome, icona, ordine)
@@ -171,11 +171,11 @@ async function copia(t){try{await navigator.clipboard.writeText(t);return true;}
 
 /* ---------- stato ---------- */
 const BASE=(window.RICETTE_BASE||[]).map(r=>Object.assign({base:true},r));
-let MIE=[],PREF=new Set(),IMP={mostraBase:true,titolo:"Il mio quaderno di cucina",ordine:"auto"};
+let MIE=[],PREF=new Set(),IMP={mostraBase:true,titolo:"Il mio ricettario di casa",ordine:"auto"};
 let filt={q:"",cat:"tutte",orig:"tutte",tags:[]};
 let CAT={lista:[],mappa:{}},CATED=null;
 let ED=null,PEND=[],FOTOURL={};
-async function carica(){MIE=await A.tutte();await caricaCategorie();PREF=new Set(await A.kvGet("preferite")||[]);IMP=Object.assign(IMP,await A.kvGet("impostazioni")||{});if(IMP.titolo==="Il mio Ricettario")IMP.titolo="Il mio quaderno di cucina";}
+async function carica(){MIE=await A.tutte();await caricaCategorie();PREF=new Set(await A.kvGet("preferite")||[]);IMP=Object.assign(IMP,await A.kvGet("impostazioni")||{});if(IMP.titolo==="Il mio Ricettario"||IMP.titolo==="Il mio quaderno di cucina")IMP.titolo="Il mio ricettario di casa";}
 const tutte=()=>MIE.slice().sort((a,b)=>(b.mod||0)-(a.mod||0)).concat(IMP.mostraBase?BASE:[]);
 const trova=id=>MIE.find(r=>r.id===id)||BASE.find(r=>r.id===id);
 /* ---------- categorie personalizzabili ---------- */
@@ -279,7 +279,7 @@ V.ricette=()=>{
   const cats=[...new Set(perCat.map(catDi))].sort((a,b)=>(catNomi().indexOf(a)+1||999)-(catNomi().indexOf(b)+1||999));
   const orig=[["tutte","Tutte"],["mie","✍️ Le mie ("+MIE.length+")"],["pref","★ Preferite ("+PREF.size+")"]].concat(IMP.mostraBase?[["base","📗 Di base ("+BASE.length+")"]]:[]);
   return `<div class="sec-head"><div><h1>📖 ${esc(IMP.titolo)}</h1><p>${MIE.length?MIE.length+(MIE.length===1?" ricetta tua":" ricette tue"):"Non hai ancora ricette tue"}${IMP.mostraBase?" e "+BASE.length+" ricette di base":""}.</p></div><div class="row"><a class="btn" href="#nuova">✍️ Nuova</a><a class="btn sec" href="#importa">📥 Importa</a></div></div>
-  ${!MIE.length?`<div class="panel"><h3>Inizia il tuo quaderno di cucina</h3><div class="row" style="margin-top:6px"><a class="btn soft" href="#nuova">✍️ Scrivi una ricetta</a><a class="btn soft" href="#importa">📥 Carica file (PDF, Word, Excel, JSON, MD, TXT)</a><a class="btn soft" href="#cerca">🔎 Fatti aiutare da un'IA</a></div></div>`:""}
+  ${!MIE.length?`<div class="panel"><h3>Inizia il tuo ricettario di casa</h3><div class="row" style="margin-top:6px"><a class="btn soft" href="#nuova">✍️ Scrivi una ricetta</a><a class="btn soft" href="#importa">📥 Carica file (PDF, Word, Excel, JSON, MD, TXT)</a><a class="btn soft" href="#cerca">🔎 Fatti aiutare da un'IA</a></div></div>`:""}
   <div class="panel"><div class="row"><input class="inp" id="lq" type="search" placeholder="Cerca per nome, ingrediente, categoria, tag…" value="${esc(filt.q)}" autocomplete="off">${filt.q?'<button class="btn sm sec" data-a="lq-azzera">Azzera</button>':""}</div>
    <div class="row" style="margin-top:10px"><label for="ordina" class="hint" style="font-weight:700">Ordina per</label><select class="inp" id="ordina" style="flex:0 1 auto;width:auto;min-width:0;padding:7px 10px">${ORDINI.map(([k,n])=>`<option value="${k}" ${(IMP.ordine||"auto")===k?"selected":""}>${k==="auto"?(filt.q?"Più pertinenti":"Data: più recenti (automatico)"):n}</option>`).join("")}</select></div>
    <div class="chips">${orig.map(([k,n])=>`<button class="chip ${filt.orig===k?"on":""}" data-a="forig" data-v="${k}">${n}</button>`).join("")}</div>
@@ -399,7 +399,7 @@ async function importaFile(files,cartella){
     const file=x.file||x;
     try{
       const res=await F.leggiFile(file);
-      if(res.backup){if(confirm(file.name+" è un backup del Quaderno di cucina con "+res.backup.ricette.length+" ricette. Vuoi ripristinarlo (le ricette vengono aggiunte o aggiornate)?")){const k=await A.ripristina(res.backup,"unisci");await carica();toast(k+" ricette ripristinate");}continue;}
+      if(res.backup){if(confirm(file.name+" è un backup del Ricettario di casa con "+res.backup.ricette.length+" ricette. Vuoi ripristinarlo (le ricette vengono aggiunte o aggiornate)?")){const k=await A.ripristina(res.backup,"unisci");await carica();toast(k+" ricette ripristinate");}continue;}
       const all=res.originale?{nome:file.name,tipo:file.type||"",blob:file}:null;
       (res.ricette||[]).forEach(r=>{PEND.push({r:nuovaBozza(r),sel:true,src:file.name,allegato:res.ricette.length===1?all:all&&{...all},cartella:x.file?x:null});n++;});
       if(!res.ricette||!res.ricette.length)errori.push(file.name+": nessuna ricetta riconosciuta");
@@ -423,8 +423,8 @@ function promptRicerca(){return IA.ricerca(RIC,catNomi());}
 V.cerca=()=>{
   const q=filt.q2||"",res=q?cerca(q,tutte()):[];
   if(!RIC.modificato)RIC.testo=promptRicerca();
-  return `<div class="sec-head"><div><h2>🔎 Cerca e chiedi all'IA</h2><p>Cerca tra le tue ricette oppure prepara le istruzioni da copiare in un'intelligenza artificiale: la risposta si importa nel quaderno.</p></div></div>
-  <div class="panel"><h3>Nel tuo quaderno</h3><form class="row" id="cForm"><input class="inp" id="cIn" type="search" value="${esc(q)}" placeholder="Es. zucchine, torta, natale…" autocomplete="off"><button class="btn">Cerca</button></form>
+  return `<div class="sec-head"><div><h2>🔎 Cerca e chiedi all'IA</h2><p>Cerca tra le tue ricette oppure prepara le istruzioni da copiare in un'intelligenza artificiale: la risposta si importa nel ricettario.</p></div></div>
+  <div class="panel"><h3>Nel tuo ricettario</h3><form class="row" id="cForm"><input class="inp" id="cIn" type="search" value="${esc(q)}" placeholder="Es. zucchine, torta, natale…" autocomplete="off"><button class="btn">Cerca</button></form>
    ${q?`<div class="hint" style="margin-top:8px">${res.length} ${res.length===1?"ricetta trovata":"ricette trovate"}</div><div class="grid">${res.slice(0,40).map(scheda).join("")}</div>`:""}</div>
   <div class="panel"><h3>🤖 Istruzioni da copiare in un'IA</h3><div class="hint">Compila quello che ti interessa: il testo qui sotto si aggiorna da solo. Copialo in ChatGPT, Claude, Gemini o un'altra IA, poi incolla la risposta nel riquadro in fondo.</div>
    <div class="field"><label for="i-cosa">Cosa vuoi preparare?</label><input class="inp" id="i-cosa" data-ric="cosa" value="${esc(RIC.cosa)}" placeholder="Es. un dolce per Natale, un detersivo per i piatti, un unguento per le mani…"></div>
@@ -459,24 +459,24 @@ function rimediaVecchia(){try{return JSON.parse(localStorage.getItem("rimedia")|
 V.cartella=()=>{
   const c=CART;const vecchia=rimediaVecchia();
   return `<div class="sec-head"><div><h2>📁 Cartella, backup e PDF</h2><p>Dove sono salvate le tue ricette e come averne sempre una copia.</p></div></div>
-  <div class="panel"><h3>📁 Cartella del Quaderno</h3>
+  <div class="panel"><h3>📁 Cartella del Ricettario</h3>
    ${c.stato==="no"?`<div class="note info">Questo browser non permette alle app di creare cartelle sul dispositivo (succede su iPhone, iPad, Firefox e alcuni Android). Le ricette restano salvate nella memoria interna dell'app su questo dispositivo: usa il <b>Backup</b> qui sotto per averne una copia in un file. Da computer con Chrome o Edge puoi collegare una cartella.</div>`:
-    c.stato==="nessuna"?`<div class="hint">Scegli dove creare la cartella (per esempio Documenti): l'app crea <b>Quaderno di cucina</b> con dentro ricette (.json e .md), foto, originali, pdf, backup e da-importare. Ogni ricetta salvata viene scritta anche lì.</div><div class="acts"><button class="btn" data-a="cart-scegli">📁 Crea la cartella Ricettario</button></div>`:
+    c.stato==="nessuna"?`<div class="hint">Scegli dove creare la cartella (per esempio Documenti): l'app crea <b>Ricettario di casa</b> con dentro ricette (.json e .md), foto, originali, pdf, backup e da-importare. Ogni ricetta salvata viene scritta anche lì.</div><div class="acts"><button class="btn" data-a="cart-scegli">📁 Crea la cartella Ricettario</button></div>`:
     c.stato==="permesso"?`<div class="stato">⚠️ Cartella <b>${esc(c.nome)}</b> collegata, ma il browser chiede di nuovo il permesso.</div><div class="acts"><button class="btn" data-a="cart-permesso">Consenti l'accesso</button><button class="btn sec" data-a="cart-scollega">Scollega</button></div>`:
     `<div class="stato">✅ Le ricette vengono salvate anche nella cartella <b>${esc(c.nome)}</b>.</div><div class="acts"><button class="btn sec" data-a="cart-sync">🔄 Riscrivi tutto nella cartella</button><button class="btn sec" data-a="imp-cartella">📥 Importa da «da-importare»</button><button class="btn sec" data-a="cart-scegli">Cambia cartella</button><button class="btn sec" data-a="cart-scollega">Scollega</button></div>`}
    <div class="hint" style="margin-top:8px">In ogni caso le ricette sono salvate nella memoria interna dell'app (non escono dal dispositivo).</div></div>
   <div class="panel"><h3>💾 Backup</h3><div class="hint">Un unico file .json con tutte le tue ricette, le foto, i file originali e le preferite. Tienilo al sicuro (per esempio su Drive o una chiavetta).</div>
    <div class="acts"><button class="btn" data-a="bk-scarica">⬇️ Scarica il backup</button>${c.stato==="ok"||c.stato==="permesso"?'<button class="btn sec" data-a="bk-cartella">💾 Salva il backup nella cartella</button>':""}<label class="btn sec" style="cursor:pointer">⬆️ Ripristina da un backup<input type="file" id="bkFile" accept=".json,application/json" hidden></label></div>
    ${IMP.ultimoBackup?`<div class="hint" style="margin-top:8px">Ultimo backup: ${new Date(IMP.ultimoBackup).toLocaleString("it-IT")}</div>`:`<div class="hint" style="margin-top:8px">Non hai ancora fatto un backup.</div>`}</div>
-  <div class="panel"><h3>📄 PDF del quaderno</h3><div class="hint">Un unico PDF con copertina, indice e una ricetta per pagina.</div>
+  <div class="panel"><h3>📄 PDF del ricettario</h3><div class="hint">Un unico PDF con copertina, indice e una ricetta per pagina.</div>
    <div class="field"><label for="pdfTit">Titolo</label><input class="inp" id="pdfTit" value="${esc(IMP.titolo)}"></div>
    <div class="acts"><button class="btn" data-a="pdf-tutto" data-v="mie">📄 Le mie ricette (${MIE.length})</button><button class="btn sec" data-a="pdf-tutto" data-v="pref">★ Preferite (${PREF.size})</button><button class="btn sec" data-a="pdf-tutto" data-v="tutte">Tutte (${tutte().length})</button></div><div id="pdfStato"></div></div>
   <div class="panel"><h3>⚙️ Impostazioni</h3>
    <label class="hint" style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" data-a="imp-base" ${IMP.mostraBase?"checked":""}> Mostra le ${BASE.length} ricette di base</label>
    <div class="acts"><a class="btn sm sec" href="#categorie">🏷️ Gestisci le categorie</a></div>
-   <div class="acts"><button class="btn sm sec" data-a="imp-titolo">Usa il titolo qui sopra come nome del quaderno</button></div></div>
+   <div class="acts"><button class="btn sm sec" data-a="imp-titolo">Usa il titolo qui sopra come nome del ricettario</button></div></div>
   ${vecchia?`<div class="panel"><h3>🗂️ Dati della vecchia app Rimedia</h3><div class="hint">Le tue ricette scritte in Rimedia sono state importate. Gli altri dati della vecchia app (dispensa, spesa, idee, appunti) non sono più usati ma non sono stati cancellati: puoi scaricarli.</div><div class="acts"><button class="btn sm sec" data-a="rimedia-scarica">⬇️ Scarica i dati di Rimedia</button><button class="btn sm sec" data-a="rimedia-reimporta">Importa di nuovo le ricette di Rimedia</button></div></div>`:""}
-  <p class="hint" style="text-align:center;margin-top:20px">Quaderno di cucina · autore: rupi7800-blip · solo uso privato</p>`;
+  <p class="hint" style="text-align:center;margin-top:20px">Ricettario di casa · autore: rupi7800-blip · solo uso privato</p>`;
 };
 async function backupScarica(){toast("Preparo il backup…");const b=await A.creaBackup(),nome=A.nomeBackup();scarica(new Blob([JSON.stringify(b)],{type:"application/json"}),nome);IMP.ultimoBackup=Date.now();await A.kvSet("impostazioni",IMP);toast("Backup scaricato: "+nome,3500);}
 async function backupCartella(){
@@ -491,7 +491,7 @@ function render(){
   $("#app").innerHTML=fn(arg);
   const on=V[v]?(v==="r"||v==="ia"||v==="modifica"||v==="categorie"?"ricette":v):"ricette";
   document.querySelectorAll("#nav a,#tabbar a").forEach(a=>a.classList.toggle("on",a.dataset.v===on));
-  const r=v==="r"||v==="ia"?trova(arg):null;document.title=r?r.t+" · Quaderno di cucina":"Quaderno di cucina";
+  const r=v==="r"||v==="ia"?trova(arg):null;document.title=r?r.t+" · Ricettario di casa":"Ricettario di casa";
   bind(v,arg);foto();
   if(v==="r"&&r&&r.foto)fotoUrl(r).then(u=>{const im=$("#dFoto");if(im&&u)im.src=u;});
   if(v==="modifica"||v==="nuova"){if(ED&&ED.fotoBlob){const im=$("#eFotoPrev");im.src=URL.createObjectURL(ED.fotoBlob);}else if(ED&&ED.r.foto&&!ED.togliFoto)fotoUrl(ED.r).then(u=>{const im=$("#eFotoPrev");if(im&&u)im.src=u;});}
@@ -509,7 +509,7 @@ function bind(v){
   const iav=$("#iaV");if(iav)iav.onchange=()=>{filt.azv=iav.value;render();};
   const imp=$("#impFile");if(imp)imp.onchange=e=>{const f=[...e.target.files];e.target.value="";if(f.length)importaFile(f);};
   const dr=$("#drop");if(dr){dr.ondragover=e=>{e.preventDefault();dr.classList.add("over");};dr.ondragleave=()=>dr.classList.remove("over");dr.ondrop=e=>{e.preventDefault();dr.classList.remove("over");const f=[...e.dataTransfer.files];if(f.length)importaFile(f);};}
-  const bk=$("#bkFile");if(bk)bk.onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const j=JSON.parse(await f.text());const x=F.daJSON(j);if(!x.backup){toast("Non è un backup del Quaderno di cucina: usa Importa");return;}const sost=confirm("Vuoi SOSTITUIRE tutte le ricette attuali con quelle del backup?\nOK = sostituisci · Annulla = aggiungi e aggiorna senza cancellare");if(sost&&MIE.length){toast("Prima salvo una copia delle ricette attuali…");const cp=await A.creaBackup();scarica(new Blob([JSON.stringify(cp)],{type:"application/json"}),"ricettario-prima-del-ripristino.json");}const n=await A.ripristina(x.backup,sost?"sostituisci":"unisci");await carica();render();toast(n+" ricette ripristinate");}catch(err){toast("Backup non valido: "+(err.message||err));}};
+  const bk=$("#bkFile");if(bk)bk.onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const j=JSON.parse(await f.text());const x=F.daJSON(j);if(!x.backup){toast("Non è un backup del Ricettario di casa: usa Importa");return;}const sost=confirm("Vuoi SOSTITUIRE tutte le ricette attuali con quelle del backup?\nOK = sostituisci · Annulla = aggiungi e aggiorna senza cancellare");if(sost&&MIE.length){toast("Prima salvo una copia delle ricette attuali…");const cp=await A.creaBackup();scarica(new Blob([JSON.stringify(cp)],{type:"application/json"}),"ricettario-prima-del-ripristino.json");}const n=await A.ripristina(x.backup,sost?"sostituisci":"unisci");await carica();render();toast(n+" ricette ripristinate");}catch(err){toast("Backup non valido: "+(err.message||err));}};
   const ef=$("#eFoto");if(ef)ef.onchange=async e=>{const f=e.target.files[0];if(!f)return;leggiEditor();try{ED.fotoBlob=await ridimensiona(f);ED.togliFoto=false;render();}catch(err){toast(err.message);}};
   const ei=$("#eIconaIn");if(ei)ei.oninput=()=>{const v=ei.value.trim();if(v){ED.r.e=[...v].slice(0,4).join("");$("#eIcona").textContent=ED.r.e;}};
 }
@@ -570,7 +570,7 @@ document.addEventListener("click",async e=>{
   else if(a==="cart-scollega"){if(!confirm("Scollegare la cartella? I file già scritti restano dove sono."))return;await A.scollegaCartella();await statoCartella();render();}
   else if(a==="pdf-tutto"){const v=el.dataset.v;let l=v==="mie"?MIE.slice():v==="pref"?tutte().filter(r=>PREF.has(r.id)):tutte();if(!l.length){toast("Nessuna ricetta da mettere nel PDF");return;}l=l.map(conCat).sort((x,y)=>(catNomi().indexOf(x.cat)+1||999)-(catNomi().indexOf(y.cat)+1||999)||x.t.localeCompare(y.t,"it"));const st=$("#pdfStato");st.innerHTML='<div class="loading"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Creo il PDF di '+l.length+' ricette…</div>';const x=await PdfRicette.ricettario(l,$("#pdfTit").value.trim()||IMP.titolo);scarica(x.blob,x.nome);const dove=await A.scriviIn("pdf",x.nome,x.blob).catch(()=>null);st.innerHTML=`<div class="note tip">✅ PDF creato (${l.length} ricette)${dove?" e salvato in "+esc(dove):""}.</div>`;}
   else if(a==="imp-base"){IMP.mostraBase=el.checked;await A.kvSet("impostazioni",IMP);if(!IMP.mostraBase&&filt.orig==="base")filt.orig="tutte";render();}
-  else if(a==="imp-titolo"){IMP.titolo=$("#pdfTit").value.trim()||"Il mio quaderno di cucina";await A.kvSet("impostazioni",IMP);toast("Nome del ricettario aggiornato");}
+  else if(a==="imp-titolo"){IMP.titolo=$("#pdfTit").value.trim()||"Il mio ricettario di casa";await A.kvSet("impostazioni",IMP);toast("Nome del ricettario aggiornato");}
   else if(a==="rimedia-scarica"){scarica(new Blob([JSON.stringify({app:"rimedia",tipo:"archivio",data:rimediaVecchia()},null,1)],{type:"application/json"}),"rimedia-dati-archivio.json");}
   else if(a==="rimedia-reimporta"){const n=await migraRimedia(true);toast(n?n+" ricette importate da Rimedia":"Nessuna ricetta di Rimedia da importare");}
   }catch(err){console.error(err);toast("⚠️ "+(err&&err.message||err),4500);const s=$("#impStato");if(s&&/^imp/.test(a))s.innerHTML="";}

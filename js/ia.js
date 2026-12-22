@@ -1,8 +1,8 @@
 /* =========================================================
-   Quaderno di cucina — istruzioni da copiare in un'intelligenza artificiale esterna
+   Ricettario di casa — istruzioni da copiare in un'intelligenza artificiale esterna
    L'app non si collega a nessuna IA: prepara il testo delle istruzioni, l'utente lo copia
    in ChatGPT, Claude, Gemini, Copilot, Perplexity o Le Chat e incolla qui la risposta.
-   Le istruzioni chiedono la risposta nel formato del Quaderno di cucina, così si importa da sola.
+   Le istruzioni chiedono la risposta nel formato del Ricettario di casa, così si importa da sola.
    ========================================================= */
 (function () {
   'use strict';
@@ -15,7 +15,7 @@
     { n: 'Le Chat (Mistral)', u: 'https://chat.mistral.ai/chat' }
   ];
   function formato(categorie, una) {
-    return 'Rispondi SOLO nel formato seguente' + (una ? '' : ', ripetuto per ogni ricetta e con una riga contenente solo --- tra una ricetta e l\'altra') + ', senza testo prima o dopo, così posso importarlo nella mia app Quaderno di cucina:\n\n' +
+    return 'Rispondi SOLO nel formato seguente' + (una ? '' : ', ripetuto per ogni ricetta e con una riga contenente solo --- tra una ricetta e l\'altra') + ', senza testo prima o dopo, così posso importarlo nella mia app Ricettario di casa:\n\n' +
       '# Titolo della ricetta\nUna frase di descrizione.\n\n' +
       '- Categoria: una tra ' + categorie.join(', ') + '\n- Porzioni: numero di persone\n- Tempo: tempo totale (es. 45 min)\n- Difficoltà: Facile, Media o Impegnativa\n- Tag: due o tre parole chiave separate da virgola\n- Icona: una emoji adatta\n\n' +
       '## Ingredienti\n- nome dell\'ingrediente | quantità\n\n## Procedimento\n1. primo passo\n2. secondo passo\n\n## Note\nConsigli, varianti, conservazione, allergeni principali ed eventuali avvertenze di sicurezza alimentare.';
@@ -48,7 +48,7 @@
   };
   function suRicetta(md, azione, valore, categorie) {
     var a = AZIONI[azione] || AZIONI.libera;
-    var out = 'Sei un esperto di ricette di casa (cucina, tisane, detersivi, unguenti e preparati naturali), attento alla sicurezza. Ecco una ricetta del mio quaderno:\n\n"""\n' + md.trim() + '\n"""\n\n' + a.f(valore);
+    var out = 'Sei un esperto di ricette di casa (cucina, tisane, detersivi, unguenti e preparati naturali), attento alla sicurezza. Ecco una ricetta del mio ricettario:\n\n"""\n' + md.trim() + '\n"""\n\n' + a.f(valore);
     if (!a.libero) out += '\n\n' + formato(categorie, !a.molte);
     return out;
   }

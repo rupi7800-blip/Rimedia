@@ -1,4 +1,4 @@
-// Quaderno di cucina — test end-to-end (Playwright). Uso: node test/e2e.js [cartella-del-progetto] [cartella-output]
+// Ricettario di casa — test end-to-end (Playwright). Uso: node test/e2e.js [cartella-del-progetto] [cartella-output]
 // Avvia un server statico, prova migrazione, editor, porzioni, PDF, importazione di tutti i formati,
 // cartella (simulata con la memoria privata del browser), backup/ripristino, ricerca e istruzioni per l'IA.
 const { chromium } = require('playwright');
@@ -68,7 +68,7 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   check(st.mie === 2 && st.titoli.includes('Torta della nonna') && st.titoli.includes('Tisana mia'), 'ricette di Rimedia importate (nota esclusa): ' + st.titoli.join(', '));
   check(st.pref.includes('b-r1'), 'preferita di Rimedia mantenuta (Panzanella)');
   check(await p.evaluate(() => !!localStorage.getItem('rimedia')), 'vecchi dati di Rimedia non cancellati');
-  check(await p.title() === 'Quaderno di cucina', 'titolo pagina: ' + await p.title());
+  check(await p.title() === 'Ricettario di casa', 'titolo pagina: ' + await p.title());
   check(!(await p.content()).match(/bricolage|Rimedia AI|Impostazioni AI/i), 'niente bricolage né sezione IA nella pagina');
   await p.screenshot({ path: F('01-home.png') });
 
@@ -95,8 +95,8 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
 
   console.log('4. Cartella sul dispositivo (simulata)');
   await vai('cartella'); await p.click('[data-a="cart-scegli"]'); await p.waitForTimeout(1500);
-  const lista = await p.evaluate(async () => { const r = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Quaderno di cucina'); const out = {}; for await (const [n, h] of r.entries()) { if (h.kind === 'directory') { out[n] = []; for await (const [m] of h.entries()) out[n].push(m); } else out[n] = 'file'; } return out; });
-  check(['ricette', 'foto', 'originali', 'pdf', 'backup', 'da-importare'].every(k => Array.isArray(lista[k])) && lista['LEGGIMI.txt'] === 'file', 'cartella «Quaderno di cucina» creata con le sottocartelle');
+  const lista = await p.evaluate(async () => { const r = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario di casa'); const out = {}; for await (const [n, h] of r.entries()) { if (h.kind === 'directory') { out[n] = []; for await (const [m] of h.entries()) out[n].push(m); } else out[n] = 'file'; } return out; });
+  check(['ricette', 'foto', 'originali', 'pdf', 'backup', 'da-importare'].every(k => Array.isArray(lista[k])) && lista['LEGGIMI.txt'] === 'file', 'cartella «Ricettario di casa» creata con le sottocartelle');
   check(lista.ricette.filter(n => n.endsWith('.json')).length === 3 && lista.ricette.some(n => /^lasagne-della-domenica-.*\.md$/.test(n)) && lista.foto.length === 1, 'ricette (.json e .md) e foto scritte: ' + lista.ricette.length + ' file');
   check(await p.$eval('#app', a => /Le ricette vengono salvate anche nella cartella/.test(a.textContent)), 'stato cartella mostrato');
 
@@ -126,9 +126,9 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   check(await p.evaluate(() => PEND.length === 0 && location.hash === '#ricette'), 'lista da importare svuotata, si torna alle ricette');
   check(dopo.g && dopo.g.cat === 'Primi' && dopo.g.allegato && /gnocchi\.docx/.test(dopo.g.allegato.nome), 'Gnocchi salvati con correzione e file originale collegato');
   // importa dalla cartella da-importare
-  await p.evaluate(async () => { const d = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Quaderno di cucina')).getDirectoryHandle('da-importare'); const w = await (await d.getFileHandle('cartella.txt', { create: true })).createWritable(); await w.write('Biscotti al burro\nIngredienti\n- burro 100 g\nProcedimento\n1. Impasta e inforna'); await w.close(); });
+  await p.evaluate(async () => { const d = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario di casa')).getDirectoryHandle('da-importare'); const w = await (await d.getFileHandle('cartella.txt', { create: true })).createWritable(); await w.write('Biscotti al burro\nIngredienti\n- burro 100 g\nProcedimento\n1. Impasta e inforna'); await w.close(); });
   await vai('importa'); await p.click('[data-a="imp-cartella"]'); await p.waitForSelector('#impStato .note'); await p.click('[data-a="imp-salva"]'); await p.waitForTimeout(800);
-  const cart2 = await p.evaluate(async () => { const r = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Quaderno di cucina'); const n = async d => { const a = []; for await (const [m] of (await r.getDirectoryHandle(d)).entries()) a.push(m); return a; }; return { da: await n('da-importare'), orig: await n('originali') }; });
+  const cart2 = await p.evaluate(async () => { const r = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario di casa'); const n = async d => { const a = []; for await (const [m] of (await r.getDirectoryHandle(d)).entries()) a.push(m); return a; }; return { da: await n('da-importare'), orig: await n('originali') }; });
   check(await p.evaluate(() => MIE.some(r => r.t === 'Biscotti al burro')) && !cart2.da.length && cart2.orig.includes('cartella.txt'), 'importazione dalla cartella: file spostato in originali/');
 
   console.log('6. Ricerca e istruzioni per l\'IA');
@@ -153,10 +153,10 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   console.log('7. Backup e ripristino');
   await vai('cartella'); const fbk = await scaricaDa(() => p.click('[data-a="bk-scarica"]'));
   const bk = JSON.parse(fs.readFileSync(fbk, 'utf8'));
-  check(bk.app === 'Quaderno di cucina' && bk.categorie && Array.isArray(bk.categorie.lista) && bk.ricette.length === 12 && Object.keys(bk.file).length >= 3, 'backup: ' + bk.ricette.length + ' ricette, ' + Object.keys(bk.file).length + ' file (foto e originali)');
+  check(bk.app === 'Ricettario di casa' && bk.categorie && Array.isArray(bk.categorie.lista) && bk.ricette.length === 12 && Object.keys(bk.file).length >= 3, 'backup: ' + bk.ricette.length + ' ricette, ' + Object.keys(bk.file).length + ' file (foto e originali)');
   await p.click('[data-a="bk-cartella"]'); await p.waitForTimeout(800);
-  const nb = await p.evaluate(async () => { const a = []; for await (const [m] of (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Quaderno di cucina')).getDirectoryHandle('backup')).entries()) a.push(m); return a; });
-  check(nb.length === 1 && /^quaderno-di-cucina-backup-/.test(nb[0]), 'backup salvato nella cartella: ' + nb[0]);
+  const nb = await p.evaluate(async () => { const a = []; for await (const [m] of (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario di casa')).getDirectoryHandle('backup')).entries()) a.push(m); return a; });
+  check(nb.length === 1 && /^ricettario-di-casa-backup-/.test(nb[0]), 'backup salvato nella cartella: ' + nb[0]);
   await p.evaluate(() => Promise.all(MIE.map(r => Archivio.elimina(r.id)))); await p.goto(URL0 + '#ricette'); await p.reload(); await p.waitForSelector('#lista');
   check(await p.evaluate(() => MIE.length) === 0, 'ricette cancellate per provare il ripristino');
   await vai('cartella'); await p.setInputFiles('#bkFile', fbk); await p.waitForTimeout(1500);

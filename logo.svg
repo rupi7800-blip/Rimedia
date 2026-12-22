@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Quaderno di cucina">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Ricettario di casa">
   <rect width="512" height="512" rx="112" fill="#2F4A37"/>
   <!-- quaderno aperto -->
   <path d="M64 150c56-22 120-22 184 6v236c-64-26-128-26-184-6z" fill="#F3EEE3"/>

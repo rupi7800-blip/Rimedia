@@ -2,6 +2,8 @@
   "version": "3.2.1",
   "date": "22/12/2026",
   "notes": [
-    "Sotto l'icona dell'app il nome è ora «Quaderno di cucina»"
+    "Nuovo nome: Ricettario di casa, con una nuova icona (quaderno aperto con erbe e boccetta)",
+    "Categorie personalizzabili: rinomina, cambia icona, riordina, aggiungi, unisci ed elimina; nuove categorie per detersivi, cosmetici e unguenti, oli essenziali",
+    "Filtro per tag nell'elenco (anche più tag insieme) e tag cliccabili nelle ricette"
   ]
 }

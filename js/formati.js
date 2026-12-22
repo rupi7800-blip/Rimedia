@@ -1,5 +1,5 @@
 /* =========================================================
-   Quaderno di cucina — formati
+   Ricettario di casa — formati
    Importa ricette da file PDF, Word (.docx), Excel (.xlsx/.xls/.ods/.csv), JSON, Markdown e testo,
    e le esporta in Markdown. Le librerie (PDF.js, mammoth, SheetJS) sono in vendor/ e si caricano
    solo quando servono.
@@ -136,7 +136,7 @@
   }
   function daJSON(j) {
     if (Array.isArray(j)) return j.map(normalizza).filter(Boolean);
-    if (j && (j.app === 'Ricettario' || j.app === 'Quaderno di cucina' || j.tipo === 'backup') && Array.isArray(j.ricette)) return { backup: j };
+    if (j && (j.app === 'Ricettario' || j.app === 'Quaderno di cucina' || j.app === 'Ricettario di casa' || j.tipo === 'backup') && Array.isArray(j.ricette)) return { backup: j };
     if (j && Array.isArray(j.ricette)) return j.ricette.map(normalizza).filter(Boolean);
     if (j && j.type === 'mie-idee' && Array.isArray(j.items)) return j.items.filter(function (x) { return x.mk === 'ricetta' || x.mk === 'tisana'; }).map(normalizza).filter(Boolean);
     if (j && j.app === 'rimedia' && j.data) return rimediaInRicette(j.data);
