@@ -183,8 +183,10 @@
   function testoWord(file) { return carica('mammoth.browser.min.js').then(function () { return file.arrayBuffer(); }).then(function (buf) { return window.mammoth.extractRawText({ arrayBuffer: buf }); }).then(function (r) { return r.value; }); }
   var COLONNE = { titolo: 't', nome: 't', ricetta: 't', title: 't', categoria: 'cat', portata: 'cat', porzioni: 'porz', persone: 'porz', dosi: 'porz', tempo: 'tempo', durata: 'tempo', difficolta: 'diff', 'difficoltà': 'diff', ingredienti: 'ing', ingredients: 'ing', procedimento: 'st', preparazione: 'st', passi: 'st', istruzioni: 'st', note: 'note', tag: 'tag', etichette: 'tag', fonte: 'fonte', descrizione: 's', icona: 'e' };
   function daFoglio(file) {
-    return carica('xlsx.full.min.js').then(function () { return file.arrayBuffer(); }).then(function (buf) {
-      var wb = window.XLSX.read(buf, { type: 'array' }), out = [];
+    var csv = estensione(file.name) === 'csv';
+    return carica('xlsx.full.min.js').then(function () { return csv ? file.text() : file.arrayBuffer(); }).then(function (buf) {
+      // CSV: riconosce il separatore (il punto e virgola è quello dell'Excel italiano)
+      var wb = csv ? window.XLSX.read(buf.replace(/^\uFEFF/, ''), { type: 'string', FS: separatore(buf) }) : window.XLSX.read(buf, { type: 'array' }), out = [];
       wb.SheetNames.forEach(function (nome) {
         var righeF = window.XLSX.utils.sheet_to_json(wb.Sheets[nome], { header: 1, defval: '', raw: false }).filter(function (r) { return r.some(function (c) { return String(c).trim(); }); });
         if (!righeF.length) return;
@@ -208,6 +210,7 @@
       return out.filter(Boolean);
     });
   }
+  function separatore(t) { var r = String(t).split(/\r?\n/)[0] || '', c = function (ch) { return r.split(ch).length - 1; }; var x = [[';', c(';')], [',', c(',')], ['\t', c('\t')]].sort(function (a, b) { return b[1] - a[1]; }); return x[0][1] ? x[0][0] : ','; }
   // legge un file e restituisce { ricette:[...], testo, backup } ; lancia errori comprensibili
   function leggiFile(file) {
     var ext = estensione(file.name);

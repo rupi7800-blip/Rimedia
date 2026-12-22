@@ -38,7 +38,7 @@ fs.writeFileSync(F('pesto.txt'), 'Pesto di rucola\nVeloce e senza cottura\n\nIng
 fs.writeFileSync(F('due.md'), '# Crêpes salate\n- Categoria: Secondi\n- Porzioni: 4\n\n## Ingredienti\n- farina | 125 g\n- latte | 250 ml\n\n## Procedimento\n1. Mescola\n2. Cuoci\n\n---\n\n# Tè freddo alla pesca\n- Categoria: Bevande e tisane\n\n## Ingredienti\n- tè nero | 2 bustine\n\n## Procedimento\n1. Infondi e raffredda\n');
 fs.writeFileSync(F('lista.json'), JSON.stringify([{ titolo: 'Polenta concia', categoria: 'Piatti unici', ingredienti: ['farina di mais | 300 g', 'formaggio | 200 g'], procedimento: ['Cuoci la polenta', 'Aggiungi il formaggio'] }]));
 fs.writeFileSync(F('gnocchi.docx'), docx(['Gnocchi di patate', 'Ingredienti', '1 kg patate', '300 g farina', 'Procedimento', 'Lessa le patate.', 'Impasta con la farina e forma i gnocchi.']));
-fs.writeFileSync(F('foglio.csv'), 'Titolo;Categoria;Porzioni;Ingredienti;Procedimento\nRisotto allo zafferano;Primi;4;riso | 320 g; zafferano | 1 bustina;Tosta il riso. Aggiungi il brodo.\n');
+fs.writeFileSync(F('foglio.csv'), 'Titolo;Categoria;Porzioni;Ingredienti;Procedimento\nRisotto allo zafferano;Primi;4;"riso | 320 g\nzafferano | 1 bustina";"Tosta il riso.\nAggiungi il brodo."\n');
 global.window = {}; global.self = global; // SheetJS in Node per creare un vero .xlsx
 const XLSX = require(path.join(ROOT, 'vendor/xlsx.full.min.js'));
 const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Titolo', 'Categoria', 'Porzioni', 'Ingredienti', 'Procedimento', 'Tag'], ['Frittata di zucchine', 'Secondi', '2', 'uova | 4\nzucchine | 2', 'Sbatti le uova.\nCuoci in padella.', 'veloce, estate'], ['Insalata di farro', 'Contorni e insalate', '4', 'farro | 300 g', 'Cuoci il farro.', '']]), 'Ricette');
@@ -52,7 +52,7 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   p.on('dialog', d => d.accept());
   await p.route(/version\.json/, r => r.fulfill({ body: '{"version":"3.0.0"}', contentType: 'application/json' }));
-  await p.route(/chatgpt\.com|claude\.ai|perplexity|gemini|copilot|mistral/, r => r.fulfill({ body: 'ok' }));
+  await ctx.route(/chatgpt\.com|claude\.ai|perplexity|gemini|copilot|mistral/, r => r.fulfill({ body: 'ok', contentType: 'text/plain' }));
   // cartella simulata con la memoria privata del browser (stessa interfaccia della cartella vera)
   await p.addInitScript(() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti', { create: true }); });
   // dati della vecchia Rimedia da migrare
@@ -122,7 +122,8 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   check(await p.evaluate(() => location.hash === '#importa'), 'dopo il controllo si torna alla lista da importare');
   await p.click('[data-a="imp-salva"]'); await p.waitForTimeout(1200);
   const dopo = await p.evaluate(() => ({ n: MIE.length, g: MIE.find(r => r.t === 'Gnocchi di patate') }));
-  check(dopo.n === 3 + 9, 'ricette salvate: ' + dopo.n + ' (attese 12)');
+  check(dopo.n === 3 + 8, 'ricette salvate: ' + dopo.n + ' (attese 11: 3 + 8 importate, il PDF duplicato scartato)');
+  check(await p.evaluate(() => PEND.length === 0 && location.hash === '#ricette'), 'lista da importare svuotata, si torna alle ricette');
   check(dopo.g && dopo.g.cat === 'Primi' && dopo.g.allegato && /gnocchi\.docx/.test(dopo.g.allegato.nome), 'Gnocchi salvati con correzione e file originale collegato');
   // importa dalla cartella da-importare
   await p.evaluate(async () => { const d = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario')).getDirectoryHandle('da-importare'); const w = await (await d.getFileHandle('cartella.txt', { create: true })).createWritable(); await w.write('Biscotti al burro\nIngredienti\n- burro 100 g\nProcedimento\n1. Impasta e inforna'); await w.close(); });
@@ -139,7 +140,7 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   await p.click('[data-a="i-copia"]'); await p.waitForTimeout(200);
   check((await p.evaluate(() => navigator.clipboard.readText())) === prompt, 'istruzioni copiate negli appunti');
   const [pop] = await Promise.all([ctx.waitForEvent('page'), p.click('[data-a="i-apri"][data-v="ChatGPT"]')]);
-  check(/^https:\/\/chatgpt\.com\/\?q=/.test(pop.url()), 'apre ChatGPT con le istruzioni: ' + pop.url().slice(0, 40) + '…'); await pop.close();
+  await pop.waitForLoadState().catch(() => {}); check(/^https:\/\/chatgpt\.com\/\?q=/.test(pop.url()), 'apre ChatGPT con le istruzioni: ' + pop.url().slice(0, 40) + '…'); await pop.close();
   await p.fill('#iRisposta', '# Zucchine ripiene\nDescrizione\n\n- Categoria: Secondi\n- Porzioni: 3\n- Icona: 🥒\n\n## Ingredienti\n- zucchine | 3\n- uova | 2\n\n## Procedimento\n1. Svuota\n2. Riempi e inforna\n\n## Note\nAllergeni: uova\n\n---\n\n# Frittelle di zucchine\n## Ingredienti\n- zucchine | 2\n## Procedimento\n1. Grattugia\n2. Friggi');
   await p.click('[data-a="i-importa"]'); await p.waitForTimeout(400);
   const pi = await p.evaluate(() => PEND.map(x => x.r.t + '|' + x.r.e + '|' + x.r.cat + '|' + x.r.ing.length));
@@ -152,15 +153,15 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   console.log('7. Backup e ripristino');
   await vai('cartella'); const fbk = await scaricaDa(() => p.click('[data-a="bk-scarica"]'));
   const bk = JSON.parse(fs.readFileSync(fbk, 'utf8'));
-  check(bk.app === 'Ricettario' && bk.ricette.length === 13 && Object.keys(bk.file).length >= 3, 'backup: ' + bk.ricette.length + ' ricette, ' + Object.keys(bk.file).length + ' file (foto e originali)');
+  check(bk.app === 'Ricettario' && bk.ricette.length === 12 && Object.keys(bk.file).length >= 3, 'backup: ' + bk.ricette.length + ' ricette, ' + Object.keys(bk.file).length + ' file (foto e originali)');
   await p.click('[data-a="bk-cartella"]'); await p.waitForTimeout(800);
   const nb = await p.evaluate(async () => { const a = []; for await (const [m] of (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario')).getDirectoryHandle('backup')).entries()) a.push(m); return a; });
   check(nb.length === 1 && /^ricettario-backup-/.test(nb[0]), 'backup salvato nella cartella: ' + nb[0]);
-  await p.evaluate(() => Promise.all(MIE.map(r => Archivio.elimina(r.id)))); await p.reload(); await p.waitForSelector('#lista');
+  await p.evaluate(() => Promise.all(MIE.map(r => Archivio.elimina(r.id)))); await p.goto(URL0 + '#ricette'); await p.reload(); await p.waitForSelector('#lista');
   check(await p.evaluate(() => MIE.length) === 0, 'ricette cancellate per provare il ripristino');
   await vai('cartella'); await p.setInputFiles('#bkFile', fbk); await p.waitForTimeout(1500);
   const rip = await p.evaluate(async () => { const l = MIE.find(r => r.t === 'Lasagne della domenica'); return { n: MIE.length, foto: !!(l && await Archivio.fileGet(l.foto)) }; });
-  check(rip.n === 13 && rip.foto, 'ripristino completo con foto: ' + rip.n + ' ricette');
+  check(rip.n === 12 && rip.foto, 'ripristino completo con foto: ' + rip.n + ' ricette');
 
   console.log('8. PDF del ricettario e ricette di base');
   const fall = await scaricaDa(() => p.click('[data-a="pdf-tutto"][data-v="mie"]'));

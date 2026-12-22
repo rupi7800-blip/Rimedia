@@ -290,7 +290,7 @@ V.importa=()=>`<div class="sec-head"><div><h2>📥 Importa ricette</h2><p>Carica
    ${A.cartellaSupportata?`<div class="acts"><button class="btn sm sec" data-a="imp-cartella">📁 Importa dalla cartella «Ricettario/da-importare»</button></div>`:""}
    <details style="margin-top:12px"><summary><b>📋 Incolla del testo</b></summary><textarea class="inp" id="impTesto" style="margin-top:8px" placeholder="Incolla qui una o più ricette. Per più ricette separale con una riga contenente solo ---"></textarea><div class="acts"><button class="btn sm soft" data-a="imp-testo">Leggi il testo</button></div></details>
    <div id="impStato"></div></div>
-  ${PEND.length?`<div class="panel"><h3>Da controllare e salvare (${PEND.length})</h3><div class="hint">Togli la spunta a quelle che non vuoi. «Controlla» apre la ricetta per correggerla prima di salvarla.</div>
+  ${PEND.length?`<div class="panel"><h3>Da controllare e salvare (${PEND.length})</h3><div class="hint">Togli la spunta a quelle che non vuoi (verranno scartate). «Controlla» apre la ricetta per correggerla prima di salvarla.</div>
    ${PEND.map((p,i)=>`<div class="imp"><input type="checkbox" data-a="imp-sel" data-i="${i}" ${p.sel?"checked":""} aria-label="Seleziona ${esc(p.r.t)}"><div class="tt"><b>${esc(p.r.e||"🍽️")} ${esc(p.r.t)}</b><div class="meta"><span class="tag">${esc(p.src)}</span><span class="tag ${p.r.ing.length?"ok":"warn"}">${p.r.ing.length} ingredienti</span><span class="tag ${p.r.st.length?"ok":"warn"}">${p.r.st.length} passi</span>${p.r.cat?`<span class="tag">${esc(p.r.cat)}</span>`:""}</div></div><button class="btn sm sec" data-a="imp-controlla" data-i="${i}">Controlla</button></div>`).join("")}
    <div class="acts"><button class="btn" data-a="imp-salva">💾 Salva le selezionate (${PEND.filter(p=>p.sel).length})</button><button class="btn sec" data-a="imp-svuota">Annulla tutto</button></div></div>`:""}
   <div class="panel"><h3>Formato consigliato</h3><div class="hint">Per Word, PDF, testo e Markdown l'app riconosce titoli come «Ingredienti», «Procedimento», «Note». Per Excel usa una riga per ricetta con le colonne: Titolo, Categoria, Porzioni, Tempo, Difficoltà, Ingredienti, Procedimento, Note, Tag. Più ricette in un testo si separano con una riga «---».</div></div>`;
@@ -316,8 +316,8 @@ async function salvaPendenti(){
   for(const p of sel){const r=p.r;r.id=A.nuovoId("r");if(p.allegato&&p.allegato.blob){r.allegato={id:"a-"+r.id,nome:p.allegato.nome,tipo:p.allegato.tipo};await A.filePut(r.allegato.id,p.allegato.blob);}lista.push(r);}
   await A.salvaMolte(lista);
   for(const p of sel)if(p.cartella)await A.spostaImportato(p.cartella);
-  PEND=PEND.filter(p=>!p.sel);await carica();toast(lista.length+(lista.length===1?" ricetta salvata":" ricette salvate"));
-  location.hash=PEND.length?"importa":"ricette";if(!PEND.length)filt.orig="mie";render();
+  PEND=[];await carica();toast(lista.length+(lista.length===1?" ricetta salvata":" ricette salvate"));
+  filt.orig="mie";filt.cat="tutte";filt.q="";location.hash="ricette";render();
 }
 /* ---------- cerca e istruzioni per l'IA ---------- */
 let RIC={cosa:"",ingredienti:"",persone:"",tempo:"",esigenze:[],difficolta:"",quante:1,solo:false,extra:"",modificato:false,testo:""};
@@ -376,7 +376,7 @@ V.cartella=()=>{
   <div class="panel"><h3>⚙️ Impostazioni</h3>
    <label class="hint" style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" data-a="imp-base" ${IMP.mostraBase?"checked":""}> Mostra le ${BASE.length} ricette di base</label>
    <div class="acts"><button class="btn sm sec" data-a="imp-titolo">Usa il titolo qui sopra come nome del ricettario</button></div></div>
-  ${vecchia?`<div class="panel"><h3>🗂️ Dati della vecchia app Rimedia</h3><div class="hint">Le tue ricette scritte in Rimedia sono state importate. Gli altri dati (dispensa, spesa, idee di riciclo e bricolage, appunti) non sono più usati ma non sono stati cancellati: puoi scaricarli.</div><div class="acts"><button class="btn sm sec" data-a="rimedia-scarica">⬇️ Scarica i dati di Rimedia</button><button class="btn sm sec" data-a="rimedia-reimporta">Importa di nuovo le ricette di Rimedia</button></div></div>`:""}
+  ${vecchia?`<div class="panel"><h3>🗂️ Dati della vecchia app Rimedia</h3><div class="hint">Le tue ricette scritte in Rimedia sono state importate. Gli altri dati della vecchia app (dispensa, spesa, idee, appunti) non sono più usati ma non sono stati cancellati: puoi scaricarli.</div><div class="acts"><button class="btn sm sec" data-a="rimedia-scarica">⬇️ Scarica i dati di Rimedia</button><button class="btn sm sec" data-a="rimedia-reimporta">Importa di nuovo le ricette di Rimedia</button></div></div>`:""}
   <p class="hint" style="text-align:center;margin-top:20px">Ricettario · autore: rupi7800-blip · solo uso privato</p>`;
 };
 async function backupScarica(){toast("Preparo il backup…");const b=await A.creaBackup(),nome=A.nomeBackup();scarica(new Blob([JSON.stringify(b)],{type:"application/json"}),nome);IMP.ultimoBackup=Date.now();await A.kvSet("impostazioni",IMP);toast("Backup scaricato: "+nome,3500);}
