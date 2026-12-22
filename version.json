@@ -2,6 +2,7 @@
   "version": "3.1.0",
   "date": "22/12/2026",
   "notes": [
-    "Ordina le ricette per data, lettera (A→Z, Z→A), tempo di preparazione e difficoltà; la scelta viene ricordata"
+    "Ordina le ricette per data, lettera (A→Z, Z→A), tempo di preparazione e difficoltà; la scelta viene ricordata",
+    "Tempi scritti come «1h30» letti correttamente nell'ordinamento"
   ]
 }

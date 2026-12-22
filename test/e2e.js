@@ -188,6 +188,7 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   o = await ordine('recenti'); const mie = o.filter(x => x.data); check(mie.length >= 12 && mie.every((x, i) => !i || mie[i - 1].data >= x.data) && o.indexOf(mie[mie.length - 1]) < o.findIndex(x => !x.data), 'ordine per data: le mie ricette più recenti in cima');
   await ordine('az'); await p.reload(); await p.waitForSelector('#lista'); await p.waitForTimeout(300);
   check(await p.$eval('#ordina', e => e.value) === 'az', 'la scelta dell\'ordine viene ricordata');
+  check(await p.evaluate(() => [minuti('1h30'), minuti('1 h 30'), minuti('10 min + 1h30'), minuti('1 h 15 min'), minuti('6–8 h')].join()) === '90,90,100,75,360', 'tempi scritti come 1h30 letti correttamente');
 
   console.log('9. Smartphone e computer');
   for (const v of ['ricette', 'nuova', 'importa', 'cerca', 'cartella', 'r/' + encodeURIComponent(lid), 'ia/' + encodeURIComponent(lid)]) { await vai(v); const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (ov > 0) check(false, 'scorrimento orizzontale in ' + v + ': ' + ov + 'px'); }
