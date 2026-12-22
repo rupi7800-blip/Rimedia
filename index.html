@@ -179,35 +179,48 @@ async function carica(){MIE=await A.tutte();await caricaCategorie();PREF=new Set
 const tutte=()=>MIE.slice().sort((a,b)=>(b.mod||0)-(a.mod||0)).concat(IMP.mostraBase?BASE:[]);
 const trova=id=>MIE.find(r=>r.id===id)||BASE.find(r=>r.id===id);
 /* ---------- categorie personalizzabili ---------- */
-// mappa: vecchio nome → nuovo (serve per le ricette di base, che sono in sola lettura, e per gli import)
-function catDi(r){let c=String(r&&r.cat||"").trim()||"Altro",g=0;while(CAT.mappa[c]&&g++<20)c=CAT.mappa[c];return c;}
+// Le mie ricette tengono il nome attuale della categoria (si aggiornano a ogni rinomina).
+// Le ricette di base sono in sola lettura: CAT.mappa dice in quale categoria attuale va
+// ciascuna loro categoria originale (es. "Dolci" → "Dessert").
+const proprio=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+function catDi(r){const c=String(r&&r.cat||"").trim()||"Altro";if(r&&r.base&&proprio(CAT.mappa,c))return CAT.mappa[c];return c;}
 const catNomi=()=>CAT.lista.map(x=>x.n);
 const iconaCat=c=>(CAT.lista.find(x=>x.n===c)||{}).e||"📁";
 const conCat=r=>Object.assign({},r,{cat:catDi(r)});
+const RISERVATI=["tutte","__nuova"];
+const nomeValido=n=>n&&!RISERVATI.includes(n.toLowerCase());
+function pulisciCategorie(v){ // dati letti da memoria o backup: solo nomi testuali non vuoti
+  const lista=[],mappa={};
+  (v&&Array.isArray(v.lista)?v.lista:[]).forEach(x=>{const n=x&&typeof x.n==="string"?x.n.trim():"";if(nomeValido(n)&&!lista.some(y=>y.n===n))lista.push({n,e:x&&typeof x.e==="string"&&x.e?x.e:"📁"});});
+  const m=v&&v.mappa&&typeof v.mappa==="object"?v.mappa:{};Object.keys(m).forEach(k=>{if(typeof m[k]==="string"&&m[k].trim())mappa[k]=m[k].trim();});
+  return {lista,mappa};
+}
 async function caricaCategorie(){
-  const v=await A.kvGet("categorie");CAT=v&&Array.isArray(v.lista)?{lista:v.lista,mappa:v.mappa||{}}:{lista:CAT_PRED.map(([n,e])=>({n,e})),mappa:{}};
+  const v=await A.kvGet("categorie");CAT=v?pulisciCategorie(v):{lista:CAT_PRED.map(([n,e])=>({n,e})),mappa:{}};
   let cambiato=!v;
   // le categorie usate dalle ricette ma assenti dall'elenco vengono aggiunte in fondo
   MIE.concat(BASE).forEach(r=>{const c=catDi(r);if(!CAT.lista.some(x=>x.n===c)){CAT.lista.push({n:c,e:"📁"});cambiato=true;}});
   if(cambiato)await A.kvSet("categorie",CAT);
 }
 const salvaCategorie=()=>A.kvSet("categorie",CAT);
-// le mie ricette prendono il nome aggiornato della categoria (quelle di base lo leggono dalla mappa)
-async function spostaRicette(){const l=MIE.filter(r=>r.cat&&r.cat!==catDi(r));l.forEach(r=>r.cat=catDi(r));if(l.length)await A.salvaMolte(l);return l.length;}
+// sposta tutto ciò che è nella categoria "da" nella categoria "a": mie ricette e categorie di base
+async function spostaRicette(da,a){
+  [...new Set(BASE.map(r=>r.cat))].forEach(bc=>{if((proprio(CAT.mappa,bc)?CAT.mappa[bc]:bc)===da){if(bc===a)delete CAT.mappa[bc];else CAT.mappa[bc]=a;}});
+  await salvaCategorie();
+  const l=MIE.filter(r=>(String(r.cat||"").trim()||"Altro")===da);l.forEach(r=>r.cat=a);if(l.length)await A.salvaMolte(l);return l.length;
+}
 async function rinominaCat(i,nuovo){
-  nuovo=String(nuovo||"").trim();const vecchio=CAT.lista[i].n;if(!nuovo||nuovo===vecchio)return;
+  nuovo=String(nuovo||"").trim();const vecchio=CAT.lista[i].n;
+  if(!nuovo||nuovo===vecchio)return render();
+  if(!nomeValido(nuovo)){toast("Questo nome è riservato: scegline un altro");return render();}
   const esiste=CAT.lista.findIndex(x=>x.n.toLowerCase()===nuovo.toLowerCase());
   if(esiste>=0&&esiste!==i){if(!confirm("La categoria «"+CAT.lista[esiste].n+"» esiste già. Unire «"+vecchio+"» in «"+CAT.lista[esiste].n+"»?"))return render();return unisciCat(i,esiste);}
-  CAT.lista[i].n=nuovo;delete CAT.mappa[nuovo];CAT.mappa[vecchio]=nuovo;Object.keys(CAT.mappa).forEach(k=>{if(CAT.mappa[k]===vecchio)CAT.mappa[k]=nuovo;});
-  await salvaCategorie();const n=await spostaRicette();if(filt.cat===vecchio)filt.cat=nuovo;await carica();render();toast("Categoria rinominata"+(n?": "+n+(n===1?" ricetta aggiornata":" ricette aggiornate"):""));
+  CAT.lista[i].n=nuovo;const n=await spostaRicette(vecchio,nuovo);if(filt.cat===vecchio)filt.cat=nuovo;await carica();render();toast("Categoria rinominata"+(n?": "+n+(n===1?" ricetta aggiornata":" ricette aggiornate"):""));
 }
 async function unisciCat(i,dest){
-  const vecchio=CAT.lista[i].n,nuovo=CAT.lista[dest].n;CAT.mappa[vecchio]=nuovo;Object.keys(CAT.mappa).forEach(k=>{if(CAT.mappa[k]===vecchio)CAT.mappa[k]=nuovo;});
-  CAT.lista.splice(i,1);await salvaCategorie();const n=await spostaRicette();if(filt.cat===vecchio)filt.cat=nuovo;await carica();render();toast("«"+vecchio+"» unita in «"+nuovo+"»"+(n?" ("+n+" ricette)":""));
+  const vecchio=CAT.lista[i].n,nuovo=CAT.lista[dest].n;CAT.lista.splice(i,1);
+  const n=await spostaRicette(vecchio,nuovo);if(filt.cat===vecchio)filt.cat=nuovo;await carica();render();toast("«"+vecchio+"» unita in «"+nuovo+"»"+(n?" ("+n+" ricette)":""));
 }
-async function togglePref(id){PREF.has(id)?PREF.delete(id):PREF.add(id);await A.kvSet("preferite",[...PREF]);}
-async function fotoUrl(r){if(!r.foto)return null;if(FOTOURL[r.foto])return FOTOURL[r.foto];const b=await A.fileGet(r.foto);if(!b)return null;return FOTOURL[r.foto]=URL.createObjectURL(b);}
-
 /* ---------- ricerca ---------- */
 function testoRicerca(r){return {t:norm(r.t),m:norm([catDi(r),(r.tag||[]).join(" "),(r.ing||[]).map(x=>x[0]).join(" ")].join(" ")),b:norm([r.s,(r.st||[]).join(" "),r.note].join(" "))};}
 function cerca(q,lista){
@@ -253,7 +266,7 @@ V.ricette=()=>{
   if(filt.orig==="mie")l=l.filter(r=>!r.base);else if(filt.orig==="base")l=l.filter(r=>r.base);else if(filt.orig==="pref")l=l.filter(r=>PREF.has(r.id));
   const perCat=l;if(filt.cat!=="tutte")l=l.filter(r=>catDi(r)===filt.cat);
   // tag disponibili nella selezione attuale (prima del filtro per tag), dai più usati
-  const contaTag={};l.forEach(r=>(r.tag||[]).forEach(t=>contaTag[t]=(contaTag[t]||0)+1));
+  const contaTag=Object.create(null);l.forEach(r=>(r.tag||[]).forEach(t=>contaTag[t]=(contaTag[t]||0)+1));
   filt.tags=filt.tags.filter(t=>contaTag[t]);
   const tagTutti=Object.keys(contaTag).sort((a,b)=>contaTag[b]-contaTag[a]||a.localeCompare(b,"it"));
   const tagVisti=filt.tuttiTag?tagTutti:tagTutti.slice(0,14).concat(filt.tags.filter(t=>tagTutti.indexOf(t)>=14));
@@ -309,7 +322,7 @@ function nuovaBozza(base){return Object.assign({e:"🍳",t:"",s:"",cat:"",porz:"
 V.nuova=()=>{if(!ED||ED.id)ED={id:null,r:nuovaBozza(),incolla:""};return editor();};
 V.modifica=id=>{if(!ED||ED.id!==id){const r=MIE.find(x=>x.id===id);if(!r)return `<div class="empty">Ricetta non trovata.</div>`;ED={id,r:JSON.parse(JSON.stringify(r)),incolla:""};}return editor();};
 function editor(){
-  const r=ED.r,catR=r.cat?catDi(r):"";if(catR&&!CAT.lista.some(x=>x.n===catR))CAT.lista.push({n:catR,e:"📁"});
+  const r=ED.r,catR=r.cat?catDi(r):"",catOpz=CAT.lista.concat(catR&&!CAT.lista.some(x=>x.n===catR)?[{n:catR,e:"📁"}]:[]);
   const tagUsati=[...new Set(MIE.concat(BASE).flatMap(x=>x.tag||[]))].filter(t=>!(r.tag||[]).includes(t)).slice(0,40);
   return `<div class="sec-head"><div><h2>${ED.id?"✏️ Modifica ricetta":ED.pend!=null?"📥 Controlla la ricetta importata":"✍️ Nuova ricetta"}</h2><p>Solo il titolo è obbligatorio. Ingredienti: uno per riga, con la quantità dopo il segno | (es. «farina | 200 g»).</p></div></div>
   <details class="panel" ${ED.id||ED.pend!=null?"":""}><summary><b>📋 Incolla una ricetta e compila i campi</b></summary><div class="hint" style="margin-top:6px">Incolla un testo (da un sito, un messaggio, la risposta di un'IA): l'app riconosce titolo, ingredienti, procedimento e note.</div><textarea class="inp" id="eIncolla" style="margin-top:8px">${esc(ED.incolla||"")}</textarea><div class="acts"><button class="btn sm soft" data-a="e-compila">Compila i campi</button></div></details>
@@ -318,7 +331,7 @@ function editor(){
     <div class="field" style="flex:1;margin:0"><label for="e-t">Titolo *</label><input class="inp" id="e-t" data-f="t" value="${esc(r.t)}" placeholder="Es. Torta di mele della nonna"></div></div>
    <details style="margin-top:8px"><summary class="hint" style="cursor:pointer">Scegli l'icona (o incollane una qui: <input id="eIconaIn" maxlength="8" style="width:70px;border:1px solid var(--line);border-radius:8px;padding:2px 6px" aria-label="Icona personalizzata">)</summary><div class="chips emo">${EMOJI.map(x=>`<button type="button" class="chip ${x===r.e?"on":""}" data-a="e-icona" data-v="${x}" aria-label="Icona ${x}">${x}</button>`).join("")}</div></details>
    <div class="field"><label for="e-s">Descrizione breve</label><input class="inp" id="e-s" data-f="s" value="${esc(r.s)}"></div>
-   <div class="two"><div class="field"><label for="e-cat">Categoria <span class="hint">(<a href="#categorie">gestisci</a>)</span></label><select class="inp" id="e-cat" data-f="cat"><option value="">— scegli —</option>${CAT.lista.map(c=>`<option value="${esc(c.n)}" ${catR===c.n?"selected":""}>${esc(c.e)} ${esc(c.n)}</option>`).join("")}<option value="__nuova">➕ Nuova categoria…</option></select></div>
+   <div class="two"><div class="field"><label for="e-cat">Categoria <span class="hint">(<a href="#categorie">gestisci</a>)</span></label><select class="inp" id="e-cat" data-f="cat"><option value="">— scegli —</option>${catOpz.map(c=>`<option value="${esc(c.n)}" ${catR===c.n?"selected":""}>${esc(c.e)} ${esc(c.n)}</option>`).join("")}<option value="__nuova">➕ Nuova categoria…</option></select></div>
     <div class="field"><label for="e-porz">Porzioni</label><input class="inp" id="e-porz" data-f="porz" value="${esc(r.porz)}" placeholder="Es. 4"></div></div>
    <div class="two"><div class="field"><label for="e-tempo">Tempo</label><input class="inp" id="e-tempo" data-f="tempo" value="${esc(r.tempo)}" placeholder="Es. 1 h 20 min"></div>
     <div class="field"><label for="e-diff">Difficoltà</label><select class="inp" id="e-diff" data-f="diff"><option value="">—</option>${DIFF.map(d=>`<option ${r.diff===d?"selected":""}>${d}</option>`).join("")}</select></div></div>
@@ -485,7 +498,7 @@ function bind(v){
   const os=$("#ordina");if(os)os.onchange=async()=>{IMP.ordine=os.value;await A.kvSet("impostazioni",IMP);render();};
   document.querySelectorAll("[data-cat-nome]").forEach(el=>el.onchange=()=>rinominaCat(+el.dataset.catNome,el.value));
   const cn=$("#catNuova");if(cn)cn.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();document.querySelector('[data-a="cat-aggiungi"]').click();}};
-  const ec=$("#e-cat");if(ec)ec.onchange=async()=>{if(ec.value!=="__nuova")return;const n=(prompt("Nome della nuova categoria:")||"").trim();if(!n){ec.value=ED.r.cat?catDi(ED.r):"";return;}leggiEditor();if(!CAT.lista.some(x=>x.n.toLowerCase()===n.toLowerCase())){CAT.lista.push({n,e:"📁"});await salvaCategorie();}ED.r.cat=(CAT.lista.find(x=>x.n.toLowerCase()===n.toLowerCase())||{n}).n;render();toast("Categoria «"+ED.r.cat+"» aggiunta: puoi cambiarle icona in Categorie");};
+  const ec=$("#e-cat");if(ec)ec.onchange=async()=>{if(ec.value!=="__nuova")return;const n=(prompt("Nome della nuova categoria:")||"").trim();if(n&&!nomeValido(n)){toast("Questo nome è riservato");ec.value=ED.r.cat?catDi(ED.r):"";return;}if(!n){ec.value=ED.r.cat?catDi(ED.r):"";return;}leggiEditor();if(!CAT.lista.some(x=>x.n.toLowerCase()===n.toLowerCase())){CAT.lista.push({n,e:"📁"});await salvaCategorie();}ED.r.cat=(CAT.lista.find(x=>x.n.toLowerCase()===n.toLowerCase())||{n}).n;render();toast("Categoria «"+ED.r.cat+"» aggiunta: puoi cambiarle icona in Categorie");};
   const lq=$("#lq");if(lq)lq.oninput=e=>{filt.q=e.target.value;const pos=e.target.selectionStart;render();const n=$("#lq");n.focus();n.setSelectionRange(pos,pos);};
   const cf=$("#cForm");if(cf)cf.onsubmit=e=>{e.preventDefault();filt.q2=$("#cIn").value.trim();if(filt.q2&&!RIC.cosa){RIC.cosa=filt.q2;}render();};
   document.querySelectorAll("[data-ric]").forEach(el=>{const ev=el.tagName==="SELECT"||el.type==="checkbox"?"onchange":"oninput";el[ev]=()=>{RIC[el.dataset.ric]=el.type==="checkbox"?el.checked:el.value;const t=$("#i-testo");if(!RIC.modificato&&t){RIC.testo=promptRicerca();t.value=RIC.testo;}};});
@@ -512,8 +525,8 @@ document.addEventListener("click",async e=>{
   else if(a==="cat-scegli-icona"){if(CATED==="nuova")filt.nuovaIcona=el.dataset.v;else if(CATED!=null){CAT.lista[CATED].e=el.dataset.v;await salvaCategorie();}CATED=null;render();}
   else if(a==="cat-su"||a==="cat-giu"){const i=+el.dataset.i,j=a==="cat-su"?i-1:i+1;if(j<0||j>=CAT.lista.length)return;[CAT.lista[i],CAT.lista[j]]=[CAT.lista[j],CAT.lista[i]];CATED=null;await salvaCategorie();render();}
   else if(a==="cat-elimina"){const i=+el.dataset.i,c=CAT.lista[i],n=MIE.concat(BASE).filter(r=>catDi(r)===c.n).length;if(!confirm("Eliminare la categoria «"+c.n+"»?"+(n?" Le sue "+n+" ricette passano in «Altro».":"")))return;if(!CAT.lista.some(x=>x.n==="Altro"))CAT.lista.push({n:"Altro",e:"📁"});await unisciCat(i,CAT.lista.findIndex(x=>x.n==="Altro"));}
-  else if(a==="cat-aggiungi"){const n=($("#catNuova").value||"").trim();if(!n){toast("Scrivi il nome della categoria");return;}if(CAT.lista.some(x=>x.n.toLowerCase()===n.toLowerCase())){toast("Questa categoria esiste già");return;}CAT.lista.splice(Math.max(0,CAT.lista.findIndex(x=>x.n==="Altro")),0,{n,e:filt.nuovaIcona||"📁"});filt.nuovaIcona="";CATED=null;await salvaCategorie();render();toast("Categoria «"+n+"» aggiunta");}
-  else if(a==="cat-predefinite"){let k=0;CAT_PRED.forEach(([n,e])=>{if(!CAT.lista.some(x=>x.n===n)&&!CAT.mappa[n]){CAT.lista.push({n,e});k++;}});await salvaCategorie();render();toast(k?k+" categorie aggiunte":"Ci sono già tutte");}
+  else if(a==="cat-aggiungi"){const n=($("#catNuova").value||"").trim();if(!n){toast("Scrivi il nome della categoria");return;}if(!nomeValido(n)){toast("Questo nome è riservato: scegline un altro");return;}if(CAT.lista.some(x=>x.n.toLowerCase()===n.toLowerCase())){toast("Questa categoria esiste già");return;}CAT.lista.splice(Math.max(0,CAT.lista.findIndex(x=>x.n==="Altro")),0,{n,e:filt.nuovaIcona||"📁"});filt.nuovaIcona="";CATED=null;await salvaCategorie();render();toast("Categoria «"+n+"» aggiunta");}
+  else if(a==="cat-predefinite"){let k=0;CAT_PRED.forEach(([n,e])=>{if(!CAT.lista.some(x=>x.n===n)){CAT.lista.push({n,e});k++;}});await salvaCategorie();render();toast(k?k+" categorie aggiunte":"Ci sono già tutte");}
   else if(a==="lq-azzera"){filt.q="";render();}
   else if(a==="cerca-ia"){RIC.cosa=el.dataset.v;RIC.modificato=false;}
   else if(a==="pref"){await togglePref(id);render();}

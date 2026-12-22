@@ -199,6 +199,15 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   check(ren.base >= 10 && ren.vecchie === 0, 'rinomina «Dolci» → «Dessert»: anche le ricette di base seguono (' + ren.base + ')');
   await p.click(`[data-a="cat-icona"][data-i="${iDolci}"]`); await p.click('[data-a="cat-scegli-icona"][data-v="🎂"]'); await p.waitForTimeout(300);
   check(await p.evaluate(() => iconaCat('Dessert')) === '🎂', 'icona della categoria cambiata');
+  // ricreo «Dolci» dopo averla rinominata: le mie ricette ci restano, quelle di base restano in «Dessert»
+  await p.fill('#catNuova', 'Dolci'); await p.click('[data-a="cat-aggiungi"]'); await p.waitForTimeout(300);
+  const ric = await p.evaluate(async () => { const r = MIE.find(x => x.t === 'Pesto di rucola'); r.cat = 'Dolci'; await Archivio.salva(r); await carica(); return { mia: catDi(MIE.find(x => x.t === 'Pesto di rucola')), base: BASE.filter(x => catDi(x) === 'Dessert').length, baseDolci: BASE.filter(x => catDi(x) === 'Dolci').length }; });
+  check(ric.mia === 'Dolci' && ric.base >= 10 && ric.baseDolci === 0, '«Dolci» ricreata: la mia ricetta resta in «Dolci», le ricette di base restano in «Dessert»');
+  await vai('categorie'); const iD2 = await p.evaluate(() => CAT.lista.findIndex(c => c.n === 'Dolci')); await p.click(`[data-a="cat-elimina"][data-i="${iD2}"]`); await p.waitForTimeout(600);
+  const ric2 = await p.evaluate(() => ({ mia: catDi(MIE.find(x => x.t === 'Pesto di rucola')), base: BASE.filter(x => catDi(x) === 'Dessert').length }));
+  check(ric2.mia === 'Altro' && ric2.base >= 10, 'eliminata la nuova «Dolci»: la mia ricetta va in «Altro», le ricette di base restano in «Dessert»');
+  await p.fill('#catNuova', 'tutte'); await p.click('[data-a="cat-aggiungi"]'); await p.waitForTimeout(200);
+  check(await p.evaluate(() => !CAT.lista.some(c => c.n.toLowerCase() === 'tutte')), 'nome riservato «tutte» rifiutato');
   await p.click('[data-a="cat-icona"][data-i="nuova"]'); await p.click('[data-a="cat-scegli-icona"][data-v="🧼"]'); await p.fill('#catNuova', 'Saponi'); await p.click('[data-a="cat-aggiungi"]'); await p.waitForTimeout(300);
   check(await p.evaluate(() => CAT.lista.some(c => c.n === 'Saponi' && c.e === '🧼')), 'nuova categoria «Saponi» con icona');
   const iSap = await p.evaluate(() => CAT.lista.findIndex(c => c.n === 'Saponi')); await p.click(`[data-a="cat-su"][data-i="${iSap}"]`); await p.waitForTimeout(300);

@@ -229,10 +229,14 @@
         var p = Promise.resolve();
         if (b.impostazioni && modo === 'sostituisci') p = kvSet('impostazioni', b.impostazioni);
         if (b.categorie && Array.isArray(b.categorie.lista)) p = p.then(function () { return kvGet('categorie'); }).then(function (v) {
-          if (modo === 'sostituisci' || !v || !Array.isArray(v.lista)) return kvSet('categorie', b.categorie);
-          // unione: aggiunge le categorie mancanti e le rinomine del backup
-          b.categorie.lista.forEach(function (c) { if (!v.lista.some(function (x) { return x.n === c.n; })) v.lista.push(c); });
-          v.mappa = Object.assign({}, b.categorie.mappa || {}, v.mappa || {});
+          // solo voci valide: nome testuale non vuoto, icona testuale; mappa solo testo → testo
+          var lista = b.categorie.lista.filter(function (c) { return c && typeof c.n === 'string' && c.n.trim(); }).map(function (c) { return { n: c.n.trim(), e: typeof c.e === 'string' && c.e ? c.e : '📁' }; });
+          var mappa = {}, bm = b.categorie.mappa && typeof b.categorie.mappa === 'object' ? b.categorie.mappa : {};
+          Object.keys(bm).forEach(function (k) { if (typeof bm[k] === 'string' && bm[k].trim()) mappa[k] = bm[k].trim(); });
+          if (modo === 'sostituisci' || !v || !Array.isArray(v.lista)) return kvSet('categorie', { lista: lista, mappa: mappa });
+          // unione: aggiunge le categorie mancanti; per le ricette di base vale la scelta già fatta su questo dispositivo
+          lista.forEach(function (c) { if (!v.lista.some(function (x) { return x && x.n === c.n; })) v.lista.push(c); });
+          v.mappa = Object.assign({}, mappa, v.mappa || {});
           return kvSet('categorie', v);
         });
         if (Array.isArray(b.preferite)) p = p.then(function () { return kvGet('preferite'); }).then(function (v) { var s = new Set((modo === 'sostituisci' ? [] : v || []).concat(b.preferite)); return kvSet('preferite', Array.from(s)); });
