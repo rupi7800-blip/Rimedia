@@ -330,7 +330,7 @@ V.r=id=>{
    ${r.base?"":`<button class="btn danger" data-a="elimina" data-id="${esc(id)}">🗑️ Elimina</button>`}
   </div>
   ${r.ing&&r.ing.length?`<div class="ingbox"><h4 class="sez">Ingredienti ${p0?`<span class="scal" style="margin-left:8px;vertical-align:middle"><button data-a="porz" data-id="${esc(id)}" data-v="-1" aria-label="Meno porzioni">−</button><b>${p} pers.</b><button data-a="porz" data-id="${esc(id)}" data-v="1" aria-label="Più porzioni">+</button></span>`:""}</h4><ul class="ing">${r.ing.map(([n,q],x)=>{const f=spuntato(id,"i"+x);return `<li class="${f?"fatto":""}"><label class="spunta"><input type="checkbox" data-a="spunta" data-id="${esc(id)}" data-k="i${x}" ${f?"checked":""} aria-label="Spunta ${esc(n)}"><span class="nome">${esc(n)}</span></label><span class="q">${esc(scalaQ(q,k))}</span></li>`;}).join("")}</ul>${haSpunte(id)?`<div class="acts" style="margin:6px 0 2px"><button class="btn sm sec" data-a="spunte-azzera" data-id="${esc(id)}">Togli tutte le spunte</button></div>`:""}</div>`:""}
-  ${r.st&&r.st.length?`<h4 class="sez">Procedimento</h4><ol class="passi">${r.st.map((t,x)=>{const f=spuntato(id,"p"+x);return `<li class="passo ${f?"fatto":""}"><label class="spunta"><input type="checkbox" data-a="spunta" data-id="${esc(id)}" data-k="p${x}" ${f?"checked":""} aria-label="Passo ${x+1} fatto"><span class="n">${x+1}.</span><span class="testo">${esc(t)}</span></label></li>`;}).join("")}</ol>`:""}
+  ${r.st&&r.st.length?`<h4 class="sez">Procedimento</h4><ol class="passi">${r.st.map((t,x)=>{const f=spuntato(id,"p"+x);return `<li class="passo ${f?"fatto":""}"><label class="spunta"><input type="checkbox" data-a="spunta" data-id="${esc(id)}" data-k="p${x}" ${f?"checked":""}><span class="n">${x+1}.</span><span class="testo">${esc(t)}</span></label></li>`;}).join("")}</ol>`:""}
   ${r.note?`<h4 class="sez">Note</h4><div class="note info">${esc(r.note)}</div>`:""}
   ${r.fonte?`<p class="hint" style="margin-top:14px">Fonte: ${/^https?:\/\//.test(r.fonte)?`<a href="${esc(r.fonte)}" target="_blank" rel="noopener">${esc(r.fonte)}</a>`:esc(r.fonte)}</p>`:""}
   </div>`;
@@ -375,7 +375,7 @@ async function salvaEditor(){
   if(ED.fotoBlob){if(r.foto)await A.fileDel(r.foto).catch(()=>{});r.foto="f-"+r.id+"-"+Date.now().toString(36);await A.filePut(r.foto,ED.fotoBlob);}
   if(ED.togliFoto&&r.foto&&!ED.fotoBlob){await A.fileDel(r.foto).catch(()=>{});delete r.foto;}
   if(ED.allegato&&ED.allegato.blob){r.allegato={id:"a-"+r.id,nome:ED.allegato.nome,tipo:ED.allegato.tipo};await A.filePut(r.allegato.id,ED.allegato.blob);}
-  delete r.base;await A.salva(r);
+  delete r.base;await A.salva(r);delete SPUNTE[r.id];salvaSpunte();
   if(ED.pend!=null){PEND.splice(ED.pend,1);}
   const torna=ED.pend!=null&&PEND.length?"importa":null;ED=null;await carica();
   toast(nuova?"Ricetta salvata":"Modifiche salvate");location.hash=torna||"r/"+encodeURIComponent(r.id);
@@ -559,7 +559,7 @@ document.addEventListener("click",async e=>{
   else if(a==="cerca-ia"){RIC.cosa=el.dataset.v;RIC.modificato=false;}
   else if(a==="pref"){await togglePref(id);render();}
   else if(a==="spunta"){const k=el.dataset.k;SPUNTE[id]=SPUNTE[id]||{};if(el.checked)SPUNTE[id][k]=1;else delete SPUNTE[id][k];if(!Object.keys(SPUNTE[id]).length)delete SPUNTE[id];salvaSpunte();
-    el.closest("li").classList.toggle("fatto",el.checked);const box=el.closest(".ingbox"),az=document.querySelector('[data-a="spunte-azzera"]');if(!!az!==haSpunte(id))render();}
+    el.closest("li").classList.toggle("fatto",el.checked);const az=document.querySelector('[data-a="spunte-azzera"]');if(!!az!==haSpunte(id)){render();const c=document.querySelector(`[data-a="spunta"][data-k="${k}"]`);if(c)c.focus();}}
   else if(a==="spunte-azzera"){delete SPUNTE[id];salvaSpunte();render();}
   else if(a==="porz"){const r=trova(id),p0=porzNum(r.porz);SCALA[id]=Math.max(1,(SCALA[id]||p0)+(+el.dataset.v));render();}
   else if(a==="copia-mod"){const r=trova(id),c=JSON.parse(JSON.stringify(r));delete c.id;delete c.base;c.note=(c.note?c.note+"\n":"")+"Copiata dal ricettario di base.";ED={id:null,r:nuovaBozza(c),incolla:"",keep:true};location.hash="nuova";}
