@@ -2,7 +2,7 @@
    Ricettario di casa — archivio
    - Memoria principale: IndexedDB "ricettario" (ricette, foto e file originali, impostazioni).
    - Cartella sul dispositivo (dove il browser lo permette, File System Access API):
-     l'app crea la cartella "Ricettario di casa" con le sottocartelle (una cartella "Ricettario" o "Ricettario di casa" già collegata resta valida)
+     l'app crea la cartella "Ricettario di casa" con le sottocartelle (una cartella "Ricettario" o "Quaderno di cucina" già collegata resta valida)
        ricette/      una scheda .json e una copia leggibile .md per ogni ricetta
        foto/         le foto delle ricette
        originali/    i file importati (pdf, word, excel…)
@@ -14,7 +14,7 @@
    ========================================================= */
 (function () {
   'use strict';
-  var DBN = 'ricettario', VER = 1, CARTELLA = 'Ricettario di casa', VECCHIE = ['Ricettario', 'Ricettario di casa'], MAXBK = 10;
+  var DBN = 'ricettario', VER = 1, CARTELLA = 'Ricettario di casa', VECCHIE = ['Ricettario', 'Quaderno di cucina'], MAXBK = 10;
   var SOTTO = ['ricette', 'foto', 'originali', 'pdf', 'backup', 'da-importare'];
   var dbp = null;
 
