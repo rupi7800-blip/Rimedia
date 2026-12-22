@@ -133,7 +133,11 @@
         if (!r.allegato) return;
         return fileGet(r.allegato.id).then(function (b) { if (b) return sotto(h, 'originali').then(function (d) { return d.getFileHandle(nb + '-' + slug(r.allegato.nome.replace(/\.[^.]+$/, '')) + (/\.[a-z0-9]+$/i.exec(r.allegato.nome) || [''])[0].toLowerCase(), { create: true }); }).then(function (fh) { return scriviFile(fh, b); }); });
       }).then(function () {
-        if (r._nomeFile !== nb) { r._nomeFile = nb; return tx('ricette', 'readwrite', function (s) { return s.put(r); }); }
+        if (r._nomeFile !== nb) {
+          r._nomeFile = nb;
+          // rilegge la versione attuale: non sovrascrive modifiche salvate nel frattempo
+          return tx('ricette', 'readwrite', function (s) { var q = s.get(r.id); q.onsuccess = function () { var cur = q.result; if (cur) { cur._nomeFile = nb; s.put(cur); } }; });
+        }
       });
     });
   }
@@ -194,21 +198,39 @@
     });
   }
   // ripristino: modo "unisci" (aggiunge e aggiorna) o "sostituisci" (cancella prima tutto)
+  function arr(v) { return Array.isArray(v) ? v : (v ? [v] : []); }
+  function pulisci(r) { // rende sicura una ricetta letta da un backup
+    var o = Object.assign({}, r); delete o._nomeFile;
+    o.t = String(o.t); o.ing = arr(o.ing).map(function (x) { return Array.isArray(x) ? [String(x[0] || ''), String(x[1] || '')] : [String(x), '']; });
+    o.st = arr(o.st).map(String); o.tag = arr(o.tag).map(String);
+    ['s', 'cat', 'porz', 'tempo', 'diff', 'note', 'fonte', 'e'].forEach(function (k) { if (o[k] != null) o[k] = String(o[k]); });
+    return o;
+  }
+  // ripristino: modo "unisci" (aggiunge e aggiorna) o "sostituisci" (cancella prima tutto).
+  // Prima si decodifica tutto il backup, poi cancellazione e scrittura avvengono in un'unica
+  // transazione: se qualcosa va storto (per esempio memoria piena) non cambia nulla.
   function ripristina(b, modo) {
     if (!b || !Array.isArray(b.ricette)) return Promise.reject(new Error('Il file non è un backup del Ricettario.'));
-    var pre = modo === 'sostituisci' ? tx('ricette', 'readwrite', function (s) { return s.clear(); }).then(function () { return tx('file', 'readwrite', function (s) { return s.clear(); }); }) : Promise.resolve();
-    return pre.then(function () {
-      var ids = Object.keys(b.file || {});
-      return ids.reduce(function (p, id) { return p.then(function () { return dataUrlInBlob(b.file[id]).then(function (bl) { return filePut(id, bl); }).catch(function () { }); }); }, Promise.resolve());
-    }).then(function () {
-      var l = b.ricette.filter(function (r) { return r && r.id && r.t; }).map(function (r) { delete r._nomeFile; return r; });
-      return tx('ricette', 'readwrite', function (s) { l.forEach(function (r) { s.put(r); }); }).then(function () { return l.length; });
-    }).then(function (n) {
-      var p = Promise.resolve();
-      if (b.impostazioni && modo === 'sostituisci') p = kvSet('impostazioni', b.impostazioni);
-      if (Array.isArray(b.preferite)) p = p.then(function () { return kvGet('preferite'); }).then(function (v) { var s = new Set((modo === 'sostituisci' ? [] : v || []).concat(b.preferite)); return kvSet('preferite', Array.from(s)); });
-      return p.then(function () { return n; });
-    });
+    var ricette = b.ricette.filter(function (r) { return r && r.id && r.t; }).map(pulisci), blob = {}, ids = Object.keys(b.file || {});
+    return ids.reduce(function (p, id) { return p.then(function () { return dataUrlInBlob(b.file[id]).then(function (bl) { blob[id] = bl; }); }); }, Promise.resolve())
+      .catch(function () { throw new Error('Il backup contiene file danneggiati: ripristino annullato, nessun dato modificato.'); })
+      .then(function () { return db(); })
+      .then(function (d) {
+        return new Promise(function (res, rej) {
+          var t = d.transaction(['ricette', 'file'], 'readwrite'), sr = t.objectStore('ricette'), sf = t.objectStore('file');
+          if (modo === 'sostituisci') { sr.clear(); sf.clear(); }
+          Object.keys(blob).forEach(function (id) { sf.put(blob[id], id); });
+          ricette.forEach(function (r) { sr.put(r); });
+          t.oncomplete = function () { res(ricette.length); };
+          t.onerror = function () { rej(new Error('Ripristino non riuscito (' + ((t.error && t.error.name) || 'errore') + '): nessun dato modificato.')); };
+          t.onabort = function () { rej(new Error('Ripristino annullato (' + ((t.error && t.error.name) || 'memoria piena?') + '): nessun dato modificato.')); };
+        });
+      }).then(function (n) {
+        var p = Promise.resolve();
+        if (b.impostazioni && modo === 'sostituisci') p = kvSet('impostazioni', b.impostazioni);
+        if (Array.isArray(b.preferite)) p = p.then(function () { return kvGet('preferite'); }).then(function (v) { var s = new Set((modo === 'sostituisci' ? [] : v || []).concat(b.preferite)); return kvSet('preferite', Array.from(s)); });
+        return p.then(function () { return n; });
+      });
   }
 
   function persisti() { try { if (navigator.storage && navigator.storage.persist) return navigator.storage.persist(); } catch (e) { } return Promise.resolve(false); }

@@ -154,7 +154,7 @@
   function testoPDF(file) {
     return carica('pdf.min.js').then(function () {
       var pdfjs = window.pdfjsLib; pdfjs.GlobalWorkerOptions.workerSrc = BASE + 'vendor/pdf.worker.min.js';
-      return file.arrayBuffer().then(function (buf) { return pdfjs.getDocument({ data: buf }).promise; });
+      return file.arrayBuffer().then(function (buf) { return pdfjs.getDocument({ data: buf, isEvalSupported: false }).promise; });
     }).then(function (doc) {
       var pagine = [];
       for (var i = 1; i <= doc.numPages; i++) pagine.push(i);

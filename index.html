@@ -380,7 +380,10 @@ V.cartella=()=>{
   <p class="hint" style="text-align:center;margin-top:20px">Ricettario · autore: rupi7800-blip · solo uso privato</p>`;
 };
 async function backupScarica(){toast("Preparo il backup…");const b=await A.creaBackup(),nome=A.nomeBackup();scarica(new Blob([JSON.stringify(b)],{type:"application/json"}),nome);IMP.ultimoBackup=Date.now();await A.kvSet("impostazioni",IMP);toast("Backup scaricato: "+nome,3500);}
-async function backupCartella(){const b=await A.creaBackup(),nome=A.nomeBackup();const dove=await A.backupInCartella(JSON.stringify(b),nome);if(!dove){toast("Cartella non disponibile: scarico il file");return backupScarica();}IMP.ultimoBackup=Date.now();await A.kvSet("impostazioni",IMP);toast("Backup salvato in "+dove,3500);}
+async function backupCartella(){
+  // il permesso si chiede subito, finché vale il clic dell'utente; se manca si scarica il file
+  const h=await A.cartellaPronta(true).catch(()=>null);if(!h){toast("Cartella non disponibile: scarico il file");return backupScarica();}
+  const b=await A.creaBackup(),nome=A.nomeBackup();const dove=await A.backupInCartella(JSON.stringify(b),nome);if(!dove){toast("Cartella non disponibile: scarico il file");return backupScarica();}IMP.ultimoBackup=Date.now();await A.kvSet("impostazioni",IMP);toast("Backup salvato in "+dove,3500);}
 
 /* ---------- router ---------- */
 function rotta(){const h=decodeURIComponent(location.hash.slice(1)||"ricette");const i=h.indexOf("/");return i<0?[h,null]:[h.slice(0,i),h.slice(i+1)];}
@@ -403,7 +406,7 @@ function bind(v){
   const iav=$("#iaV");if(iav)iav.onchange=()=>{filt.azv=iav.value;render();};
   const imp=$("#impFile");if(imp)imp.onchange=e=>{const f=[...e.target.files];e.target.value="";if(f.length)importaFile(f);};
   const dr=$("#drop");if(dr){dr.ondragover=e=>{e.preventDefault();dr.classList.add("over");};dr.ondragleave=()=>dr.classList.remove("over");dr.ondrop=e=>{e.preventDefault();dr.classList.remove("over");const f=[...e.dataTransfer.files];if(f.length)importaFile(f);};}
-  const bk=$("#bkFile");if(bk)bk.onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const j=JSON.parse(await f.text());const x=F.daJSON(j);if(!x.backup){toast("Non è un backup del Ricettario: usa Importa");return;}const sost=confirm("Vuoi SOSTITUIRE tutte le ricette attuali con quelle del backup?\nOK = sostituisci · Annulla = aggiungi e aggiorna senza cancellare");const n=await A.ripristina(x.backup,sost?"sostituisci":"unisci");await carica();render();toast(n+" ricette ripristinate");}catch(err){toast("Backup non valido: "+(err.message||err));}};
+  const bk=$("#bkFile");if(bk)bk.onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const j=JSON.parse(await f.text());const x=F.daJSON(j);if(!x.backup){toast("Non è un backup del Ricettario: usa Importa");return;}const sost=confirm("Vuoi SOSTITUIRE tutte le ricette attuali con quelle del backup?\nOK = sostituisci · Annulla = aggiungi e aggiorna senza cancellare");if(sost&&MIE.length){toast("Prima salvo una copia delle ricette attuali…");const cp=await A.creaBackup();scarica(new Blob([JSON.stringify(cp)],{type:"application/json"}),"ricettario-prima-del-ripristino.json");}const n=await A.ripristina(x.backup,sost?"sostituisci":"unisci");await carica();render();toast(n+" ricette ripristinate");}catch(err){toast("Backup non valido: "+(err.message||err));}};
   const ef=$("#eFoto");if(ef)ef.onchange=async e=>{const f=e.target.files[0];if(!f)return;leggiEditor();try{ED.fotoBlob=await ridimensiona(f);ED.togliFoto=false;render();}catch(err){toast(err.message);}};
   const ei=$("#eIconaIn");if(ei)ei.oninput=()=>{const v=ei.value.trim();if(v){ED.r.e=[...v].slice(0,4).join("");$("#eIcona").textContent=ED.r.e;}};
 }
