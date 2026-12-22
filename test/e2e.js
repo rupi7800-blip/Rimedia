@@ -1,0 +1,190 @@
+// Ricettario — test end-to-end (Playwright). Uso: node test/e2e.js [cartella-del-progetto] [cartella-output]
+// Avvia un server statico, prova migrazione, editor, porzioni, PDF, importazione di tutti i formati,
+// cartella (simulata con la memoria privata del browser), backup/ripristino, ricerca e istruzioni per l'IA.
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), http = require('http'), zlib = require('zlib');
+const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+const OUT = path.resolve(process.argv[3] || path.join(require('os').tmpdir(), 'ricettario-test'));
+fs.mkdirSync(OUT, { recursive: true });
+let ok = 0, ko = 0; const check = (c, m) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m); } };
+const TIPI = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TIPI[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+
+// --- file di prova ---
+function crc32(buf) { let c, t = []; for (let n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } let crc = 0xFFFFFFFF; for (const b of buf) crc = t[(crc ^ b) & 0xFF] ^ (crc >>> 8); return (crc ^ 0xFFFFFFFF) >>> 0; }
+function zip(files) { // zip "stored" minimale per creare un .docx
+  const parts = [], cent = []; let off = 0;
+  for (const [name, data] of Object.entries(files)) { const d = Buffer.from(data), n = Buffer.from(name), crc = crc32(d);
+    const h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt32LE(crc, 14); h.writeUInt32LE(d.length, 18); h.writeUInt32LE(d.length, 22); h.writeUInt16LE(n.length, 26);
+    parts.push(h, n, d); const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt32LE(crc, 16); c.writeUInt32LE(d.length, 20); c.writeUInt32LE(d.length, 24); c.writeUInt16LE(n.length, 28); c.writeUInt32LE(off, 42); cent.push(c, n); off += 30 + n.length + d.length; }
+  const cd = Buffer.concat(cent), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(Object.keys(files).length, 8); e.writeUInt16LE(Object.keys(files).length, 10); e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(off, 16);
+  return Buffer.concat([...parts, cd, e]);
+}
+function docx(paragrafi) {
+  const body = paragrafi.map(p => `<w:p><w:r><w:t xml:space="preserve">${p.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</w:t></w:r></w:p>`).join('');
+  return zip({ '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+    '_rels/.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+    'word/document.xml': `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>` });
+}
+function png() { // immagine 40x30 rossa
+  const w = 40, h = 30, raw = Buffer.alloc((w * 3 + 1) * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) raw[y * (w * 3 + 1) + 1 + x * 3] = 200;
+  const ch = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc32(td)); return Buffer.concat([l, td, c]); };
+  const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ch('IHDR', ih), ch('IDAT', zlib.deflateSync(raw)), ch('IEND', Buffer.alloc(0))]);
+}
+const F = n => path.join(OUT, n);
+fs.writeFileSync(F('foto.png'), png());
+fs.writeFileSync(F('pesto.txt'), 'Pesto di rucola\nVeloce e senza cottura\n\nIngredienti:\n- rucola 100 g\n- 2 cucchiai di pinoli\n- olio extravergine q.b.\n\nProcedimento:\n1. Frulla tutto.\n2. Regola di sale.\n\nNote:\nSi conserva 3 giorni in frigo.');
+fs.writeFileSync(F('due.md'), '# Crêpes salate\n- Categoria: Secondi\n- Porzioni: 4\n\n## Ingredienti\n- farina | 125 g\n- latte | 250 ml\n\n## Procedimento\n1. Mescola\n2. Cuoci\n\n---\n\n# Tè freddo alla pesca\n- Categoria: Bevande e tisane\n\n## Ingredienti\n- tè nero | 2 bustine\n\n## Procedimento\n1. Infondi e raffredda\n');
+fs.writeFileSync(F('lista.json'), JSON.stringify([{ titolo: 'Polenta concia', categoria: 'Piatti unici', ingredienti: ['farina di mais | 300 g', 'formaggio | 200 g'], procedimento: ['Cuoci la polenta', 'Aggiungi il formaggio'] }]));
+fs.writeFileSync(F('gnocchi.docx'), docx(['Gnocchi di patate', 'Ingredienti', '1 kg patate', '300 g farina', 'Procedimento', 'Lessa le patate.', 'Impasta con la farina e forma i gnocchi.']));
+fs.writeFileSync(F('foglio.csv'), 'Titolo;Categoria;Porzioni;Ingredienti;Procedimento\nRisotto allo zafferano;Primi;4;"riso | 320 g\nzafferano | 1 bustina";"Tosta il riso.\nAggiungi il brodo."\n');
+global.window = {}; global.self = global; // SheetJS in Node per creare un vero .xlsx
+const XLSX = require(path.join(ROOT, 'vendor/xlsx.full.min.js'));
+const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Titolo', 'Categoria', 'Porzioni', 'Ingredienti', 'Procedimento', 'Tag'], ['Frittata di zucchine', 'Secondi', '2', 'uova | 4\nzucchine | 2', 'Sbatti le uova.\nCuoci in padella.', 'veloce, estate'], ['Insalata di farro', 'Contorni e insalate', '4', 'farro | 300 g', 'Cuoci il farro.', '']]), 'Ricette');
+fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }));
+
+(async () => {
+  await new Promise(r => srv.listen(0, r)); const URL0 = 'http://localhost:' + srv.address().port + '/index.html';
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
+  const errs = []; const p = await ctx.newPage();
+  p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  p.on('dialog', d => d.accept());
+  await p.route(/version\.json/, r => r.fulfill({ body: '{"version":"3.0.0"}', contentType: 'application/json' }));
+  await ctx.route(/chatgpt\.com|claude\.ai|perplexity|gemini|copilot|mistral/, r => r.fulfill({ body: 'ok', contentType: 'text/plain' }));
+  // cartella simulata con la memoria privata del browser (stessa interfaccia della cartella vera)
+  await p.addInitScript(() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti', { create: true }); });
+  // dati della vecchia Rimedia da migrare
+  await p.addInitScript(() => { if (!sessionStorage.fatto) { sessionStorage.fatto = 1; localStorage.setItem('rimedia', JSON.stringify({ pantry: ['uova'], favs: [{ kind: 'ricetta', it: { id: 'r1', t: 'Panzanella' } }], mine: [{ mk: 'ricetta', id: 'u-1', t: 'Torta della nonna', e: '🍰', tag: ['dolce'], ing: [['farina', '200 g']], st: ['Impasta', 'Inforna'], note: 'buonissima' }, { mk: 'tisana', id: 'u-2', t: 'Tisana mia', ing: [['menta', '1 cucchiaio']], st: ['Infondi'] }, { mk: 'nota', id: 'u-3', t: 'Appunto', body: 'x' }] })); } });
+  const vai = async h => { await p.evaluate(h => location.hash = h, h); await p.waitForTimeout(250); };
+  const scaricaDa = async (fn) => { const [d] = await Promise.all([p.waitForEvent('download'), fn()]); const f = F(d.suggestedFilename()); await d.saveAs(f); return f; };
+  const testoPdf = async f => p.evaluate(async b64 => { if (!window.pdfjsLib) await Formati.carica('pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = Formati.BASE + 'vendor/pdf.worker.min.js'; const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); const doc = await pdfjsLib.getDocument({ data: bin }).promise; let t = ''; for (let i = 1; i <= doc.numPages; i++) { const tc = await (await doc.getPage(i)).getTextContent(); t += tc.items.map(x => x.str).join(' ') + '\n'; } return { pagine: doc.numPages, t }; }, fs.readFileSync(f).toString('base64'));
+
+  console.log('1. Avvio e migrazione da Rimedia');
+  await p.goto(URL0); await p.waitForSelector('#lista'); await p.waitForTimeout(500);
+  const st = await p.evaluate(() => ({ mie: MIE.length, titoli: MIE.map(r => r.t), base: BASE.length, pref: [...PREF] }));
+  check(st.base === 86, 'ricette di base: ' + st.base);
+  check(st.mie === 2 && st.titoli.includes('Torta della nonna') && st.titoli.includes('Tisana mia'), 'ricette di Rimedia importate (nota esclusa): ' + st.titoli.join(', '));
+  check(st.pref.includes('b-r1'), 'preferita di Rimedia mantenuta (Panzanella)');
+  check(await p.evaluate(() => !!localStorage.getItem('rimedia')), 'vecchi dati di Rimedia non cancellati');
+  check(await p.title() === 'Ricettario', 'titolo pagina: ' + await p.title());
+  check(!(await p.content()).match(/bricolage|Rimedia AI|Impostazioni AI/i), 'niente bricolage né sezione IA nella pagina');
+  await p.screenshot({ path: F('01-home.png') });
+
+  console.log('2. Nuova ricetta, icona, foto, porzioni');
+  await vai('nuova'); await p.fill('#e-t', 'Lasagne della domenica'); await p.click('summary:has-text("icona")'); await p.click('[data-a="e-icona"][data-v="🍝"]');
+  await p.fill('#e-cat', 'Primi'); await p.fill('#e-porz', '4'); await p.fill('#e-tempo', '1 h 30 min'); await p.selectOption('#e-diff', 'Media');
+  await p.fill('#e-ing', 'sfoglia | 500 g\nragù | 600 g\nbesciamella | ½ l\nparmigiano | 80 g');
+  await p.fill('#e-st', 'Alterna gli strati.\nInforna a 180 °C per 40 minuti.'); await p.fill('#e-note', 'Si congela bene. Allergeni: glutine, latte, uova.'); await p.fill('#e-tag', 'domenica, forno');
+  await p.setInputFiles('#eFoto', F('foto.png')); await p.waitForTimeout(400);
+  await p.click('[data-a="e-salva"]'); await p.waitForTimeout(500);
+  check((await p.evaluate(() => location.hash)).startsWith('#r/'), 'dopo il salvataggio si apre la ricetta');
+  const lid = await p.evaluate(() => decodeURIComponent(location.hash.slice(3)));
+  check(await p.evaluate(id => !!MIE.find(r => r.id === id && r.foto && r.e === '🍝' && r.ing.length === 4 && r.tag.includes('forno')), lid), 'ricetta salvata con foto, icona, ingredienti e tag');
+  await p.waitForSelector('#dFoto[src^="blob:"]', { timeout: 3000 }).then(() => check(true, 'foto visibile nella scheda')).catch(() => check(false, 'foto visibile nella scheda'));
+  await p.click('[data-a="porz"][data-v="1"]'); await p.click('[data-a="porz"][data-v="1"]');
+  const q6 = await p.$$eval('.ing li span:last-child', x => x.map(e => e.textContent));
+  check(q6[0] === '750 g' && q6[2] === '0,8 l', 'porzioni 4→6: ' + q6.join(', '));
+  await p.screenshot({ path: F('02-ricetta.png'), fullPage: true });
+
+  console.log('3. PDF della ricetta');
+  const fpdf = await scaricaDa(() => p.click('[data-a="pdf"]'));
+  const tp = await testoPdf(fpdf);
+  check(/Lasagne della domenica/.test(tp.t) && /INGREDIENTI/.test(tp.t) && /PROCEDIMENTO/.test(tp.t) && /Difficolt/.test(tp.t) && /180 °C/.test(tp.t), 'PDF con titolo, sezioni e caratteri accentati (' + tp.pagine + ' pag.)');
+
+  console.log('4. Cartella sul dispositivo (simulata)');
+  await vai('cartella'); await p.click('[data-a="cart-scegli"]'); await p.waitForTimeout(1500);
+  const lista = await p.evaluate(async () => { const r = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario'); const out = {}; for await (const [n, h] of r.entries()) { if (h.kind === 'directory') { out[n] = []; for await (const [m] of h.entries()) out[n].push(m); } else out[n] = 'file'; } return out; });
+  check(['ricette', 'foto', 'originali', 'pdf', 'backup', 'da-importare'].every(k => Array.isArray(lista[k])) && lista['LEGGIMI.txt'] === 'file', 'cartella Ricettario creata con le sottocartelle');
+  check(lista.ricette.filter(n => n.endsWith('.json')).length === 3 && lista.ricette.some(n => /^lasagne-della-domenica-.*\.md$/.test(n)) && lista.foto.length === 1, 'ricette (.json e .md) e foto scritte: ' + lista.ricette.length + ' file');
+  check(await p.$eval('#app', a => /Le ricette vengono salvate anche nella cartella/.test(a.textContent)), 'stato cartella mostrato');
+
+  console.log('5. Importazione di tutti i formati');
+  await vai('importa');
+  await p.setInputFiles('#impFile', ['pesto.txt', 'due.md', 'lista.json', 'gnocchi.docx', 'ricette.xlsx', 'foglio.csv'].map(F).concat([fpdf]));
+  await p.waitForSelector('#impStato .note', { timeout: 20000 });
+  const pend = await p.evaluate(() => PEND.map(x => ({ t: x.r.t, ing: x.r.ing.length, st: x.r.st.length, all: !!x.allegato, src: x.src })));
+  console.log('     ' + pend.map(x => `${x.t} [${x.ing} ing, ${x.st} passi${x.all ? ', originale' : ''}] da ${x.src}`).join('\n     '));
+  const tr = t => pend.find(x => x.t === t);
+  check(tr('Pesto di rucola') && tr('Pesto di rucola').ing === 3 && tr('Pesto di rucola').st === 2, 'TXT: Pesto di rucola');
+  check(tr('Crêpes salate') && tr('Tè freddo alla pesca'), 'MD con due ricette separate');
+  check(tr('Polenta concia') && tr('Polenta concia').ing === 2, 'JSON');
+  check(tr('Gnocchi di patate') && tr('Gnocchi di patate').ing === 2 && tr('Gnocchi di patate').st === 2 && tr('Gnocchi di patate').all, 'Word .docx (con file originale)');
+  check(tr('Frittata di zucchine') && tr('Frittata di zucchine').ing === 2 && tr('Insalata di farro'), 'Excel .xlsx (una ricetta per riga)');
+  check(tr('Risotto allo zafferano') && tr('Risotto allo zafferano').ing === 2, 'CSV');
+  check(tr('Lasagne della domenica') && tr('Lasagne della domenica').ing >= 4 && tr('Lasagne della domenica').all, 'PDF (testo ricostruito, con file originale)');
+  await p.screenshot({ path: F('03-importa.png'), fullPage: true });
+  // togli il duplicato PDF, controlla e correggi una ricetta prima di salvarla
+  const iPdf = pend.findIndex(x => x.src.endsWith('.pdf')); await p.click(`[data-a="imp-sel"][data-i="${iPdf}"]`);
+  const iG = pend.findIndex(x => x.t === 'Gnocchi di patate'); await p.click(`[data-a="imp-controlla"][data-i="${iG}"]`); await p.waitForSelector('#e-t');
+  await p.fill('#e-cat', 'Primi'); await p.click('[data-a="e-salva"]'); await p.waitForTimeout(500);
+  check(await p.evaluate(() => location.hash === '#importa'), 'dopo il controllo si torna alla lista da importare');
+  await p.click('[data-a="imp-salva"]'); await p.waitForTimeout(1200);
+  const dopo = await p.evaluate(() => ({ n: MIE.length, g: MIE.find(r => r.t === 'Gnocchi di patate') }));
+  check(dopo.n === 3 + 8, 'ricette salvate: ' + dopo.n + ' (attese 11: 3 + 8 importate, il PDF duplicato scartato)');
+  check(await p.evaluate(() => PEND.length === 0 && location.hash === '#ricette'), 'lista da importare svuotata, si torna alle ricette');
+  check(dopo.g && dopo.g.cat === 'Primi' && dopo.g.allegato && /gnocchi\.docx/.test(dopo.g.allegato.nome), 'Gnocchi salvati con correzione e file originale collegato');
+  // importa dalla cartella da-importare
+  await p.evaluate(async () => { const d = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario')).getDirectoryHandle('da-importare'); const w = await (await d.getFileHandle('cartella.txt', { create: true })).createWritable(); await w.write('Biscotti al burro\nIngredienti\n- burro 100 g\nProcedimento\n1. Impasta e inforna'); await w.close(); });
+  await vai('importa'); await p.click('[data-a="imp-cartella"]'); await p.waitForSelector('#impStato .note'); await p.click('[data-a="imp-salva"]'); await p.waitForTimeout(800);
+  const cart2 = await p.evaluate(async () => { const r = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario'); const n = async d => { const a = []; for await (const [m] of (await r.getDirectoryHandle(d)).entries()) a.push(m); return a; }; return { da: await n('da-importare'), orig: await n('originali') }; });
+  check(await p.evaluate(() => MIE.some(r => r.t === 'Biscotti al burro')) && !cart2.da.length && cart2.orig.includes('cartella.txt'), 'importazione dalla cartella: file spostato in originali/');
+
+  console.log('6. Ricerca e istruzioni per l\'IA');
+  await vai('cerca'); await p.fill('#cIn', 'zucchine'); await p.press('#cIn', 'Enter'); await p.waitForTimeout(300);
+  check((await p.$$eval('#app .rc h3', x => x.map(e => e.textContent))).includes('Frittata di zucchine'), 'ricerca locale trova le ricette importate');
+  await p.fill('#i-ing', 'zucchine, uova'); await p.fill('#i-pers', '3'); await p.click('[data-a="i-esig"][data-v="vegetariana"]'); await p.selectOption('#i-quante', '2');
+  const prompt = await p.$eval('#i-testo', e => e.value);
+  check(/zucchine/.test(prompt) && /Persone: 3/.test(prompt) && /vegetariana/.test(prompt) && /2 ricette/.test(prompt) && /## Ingredienti/.test(prompt) && /---/.test(prompt), 'istruzioni generate con i dati e il formato di risposta');
+  await p.click('[data-a="i-copia"]'); await p.waitForTimeout(200);
+  check((await p.evaluate(() => navigator.clipboard.readText())) === prompt, 'istruzioni copiate negli appunti');
+  const [pop] = await Promise.all([ctx.waitForEvent('page'), p.click('[data-a="i-apri"][data-v="ChatGPT"]')]);
+  await pop.waitForLoadState().catch(() => {}); check(/^https:\/\/chatgpt\.com\/\?q=/.test(pop.url()), 'apre ChatGPT con le istruzioni: ' + pop.url().slice(0, 40) + '…'); await pop.close();
+  await p.fill('#iRisposta', '# Zucchine ripiene\nDescrizione\n\n- Categoria: Secondi\n- Porzioni: 3\n- Icona: 🥒\n\n## Ingredienti\n- zucchine | 3\n- uova | 2\n\n## Procedimento\n1. Svuota\n2. Riempi e inforna\n\n## Note\nAllergeni: uova\n\n---\n\n# Frittelle di zucchine\n## Ingredienti\n- zucchine | 2\n## Procedimento\n1. Grattugia\n2. Friggi');
+  await p.click('[data-a="i-importa"]'); await p.waitForTimeout(400);
+  const pi = await p.evaluate(() => PEND.map(x => x.r.t + '|' + x.r.e + '|' + x.r.cat + '|' + x.r.ing.length));
+  check(pi.length === 2 && pi[0] === 'Zucchine ripiene|🥒|Secondi|2', 'risposta dell\'IA importata: ' + pi.join(' ; '));
+  await p.click('[data-a="imp-svuota"]');
+  await vai('ia/' + encodeURIComponent(lid)); await p.click('[data-a="ia-az"][data-v="dosi"]'); await p.fill('#iaV', '8'); await p.press('#iaV', 'Tab'); await p.waitForTimeout(300);
+  const pr = await p.$eval('#ia-testo', e => e.value);
+  check(/Lasagne della domenica/.test(pr) && /per 8 persone/.test(pr) && /sfoglia \| 500 g/.test(pr), 'istruzioni sulla ricetta (dosi per 8)');
+
+  console.log('7. Backup e ripristino');
+  await vai('cartella'); const fbk = await scaricaDa(() => p.click('[data-a="bk-scarica"]'));
+  const bk = JSON.parse(fs.readFileSync(fbk, 'utf8'));
+  check(bk.app === 'Ricettario' && bk.ricette.length === 12 && Object.keys(bk.file).length >= 3, 'backup: ' + bk.ricette.length + ' ricette, ' + Object.keys(bk.file).length + ' file (foto e originali)');
+  await p.click('[data-a="bk-cartella"]'); await p.waitForTimeout(800);
+  const nb = await p.evaluate(async () => { const a = []; for await (const [m] of (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Documenti')).getDirectoryHandle('Ricettario')).getDirectoryHandle('backup')).entries()) a.push(m); return a; });
+  check(nb.length === 1 && /^ricettario-backup-/.test(nb[0]), 'backup salvato nella cartella: ' + nb[0]);
+  await p.evaluate(() => Promise.all(MIE.map(r => Archivio.elimina(r.id)))); await p.goto(URL0 + '#ricette'); await p.reload(); await p.waitForSelector('#lista');
+  check(await p.evaluate(() => MIE.length) === 0, 'ricette cancellate per provare il ripristino');
+  await vai('cartella'); await p.setInputFiles('#bkFile', fbk); await p.waitForTimeout(1500);
+  const rip = await p.evaluate(async () => { const l = MIE.find(r => r.t === 'Lasagne della domenica'); return { n: MIE.length, foto: !!(l && await Archivio.fileGet(l.foto)) }; });
+  check(rip.n === 12 && rip.foto, 'ripristino completo con foto: ' + rip.n + ' ricette');
+  const nErr = errs.length;
+  const atom = await p.evaluate(async () => { const prima = (await Archivio.tutte()).length; let err = ''; try { await Archivio.ripristina({ ricette: [{ id: 'x', t: 'x' }], file: { rotto: 'data:non-valido' } }, 'sostituisci'); } catch (e) { err = e.message; } return { prima, dopo: (await Archivio.tutte()).length, err }; });
+  await p.waitForTimeout(200); for (let i = errs.length - 1; i >= nErr; i--) if (/ERR_INVALID_URL/.test(errs[i])) errs.splice(i, 1); // errore atteso: il backup di prova è volutamente danneggiato
+  check(atom.err && atom.dopo === atom.prima, 'backup danneggiato: ripristino annullato senza perdere nulla (' + atom.dopo + ' ricette)');
+  const conc = await p.evaluate(async () => { const r = await Archivio.salva({ id: 'r-conc', t: 'Titolo uno', ing: [], st: [], tag: [] }); await Archivio.salva(Object.assign({}, r, { t: 'Titolo due', note: 'nuova' })); await new Promise(x => setTimeout(x, 1500)); const v = await Archivio.prendi('r-conc'); await Archivio.elimina('r-conc'); return v; });
+  check(conc && conc.t === 'Titolo due' && conc.note === 'nuova', 'la scrittura nella cartella non sovrascrive una modifica appena salvata');
+
+  console.log('8. PDF del ricettario e ricette di base');
+  const fall = await scaricaDa(() => p.click('[data-a="pdf-tutto"][data-v="mie"]'));
+  const ta = await testoPdf(fall);
+  check(/Indice/.test(ta.t) && /Gnocchi di patate/.test(ta.t) && ta.pagine === 2 + 12, 'PDF del ricettario (copertina + indice + 12 ricette): ' + ta.pagine + ' pagine, con indice');
+  await vai('r/b-r1'); check(await p.$('[data-a="copia-mod"]') !== null && await p.$('[data-a="elimina"]') === null, 'ricetta di base: copia e modifica, non eliminabile');
+  await p.click('[data-a="copia-mod"]'); await p.waitForSelector('#e-t'); check(await p.$eval('#e-t', e => e.value) === 'Panzanella', 'copia della ricetta di base nell\'editor');
+  await vai('ricette'); await p.fill('#lq', 'pinoli'); await p.waitForTimeout(200);
+  check((await p.$$eval('#lista .rc h3', x => x.map(e => e.textContent))).includes('Pesto di rucola'), 'ricerca nell\'elenco per ingrediente');
+
+  console.log('9. Smartphone e computer');
+  for (const v of ['ricette', 'nuova', 'importa', 'cerca', 'cartella', 'r/' + encodeURIComponent(lid), 'ia/' + encodeURIComponent(lid)]) { await vai(v); const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (ov > 0) check(false, 'scorrimento orizzontale in ' + v + ': ' + ov + 'px'); }
+  check(true, 'controllo scorrimento orizzontale completato');
+  await vai('cerca'); await p.screenshot({ path: F('04-cerca.png'), fullPage: true }); await vai('cartella'); await p.screenshot({ path: F('05-cartella.png'), fullPage: true });
+  const d = await ctx.newPage(); await d.setViewportSize({ width: 1280, height: 860 }); await d.goto(URL0); await d.waitForSelector('#lista'); await d.screenshot({ path: F('06-desktop.png') }); await d.close();
+
+  check(errs.length === 0, 'nessun errore JavaScript' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  console.log(`\nRISULTATO: ${ok} superati, ${ko} falliti. Screenshot e file in ${OUT}`);
+  await b.close(); srv.close(); process.exit(ko ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

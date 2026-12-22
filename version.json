@@ -1,8 +1,11 @@
 {
-  "version": "2.2.1",
-  "date": "15/11/2026",
+  "version": "3.0.0",
+  "date": "22/12/2026",
   "notes": [
-    "Su computer tutte le sezioni (anche Quaderno e Profilo) sono visibili in alto, su più righe se serve",
-    "Nuovo: collegamento con AI Command Center (Profilo → Command Center)"
+    "Rimedia diventa Ricettario: un'app solo per scrivere, salvare e importare le tue ricette",
+    "Importazione da PDF, Word, Excel, JSON, Markdown e testo",
+    "Cartella «Ricettario» sul dispositivo (Chrome ed Edge da computer), backup in un file e PDF di una ricetta o dell'intero ricettario",
+    "Ricerca con istruzioni da copiare in ChatGPT, Claude, Gemini e altre IA: la risposta si importa nel ricettario",
+    "Le ricette scritte in Rimedia vengono importate in automatico"
   ]
 }

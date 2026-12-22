@@ -1,26 +1,57 @@
-# Rimedia — non buttare, trasforma
+# Ricettario
 
-Web app (PWA statica, senza build) per recupero, riutilizzo, riparazione, trasformazione e autoproduzione.
+Web app (PWA statica, senza build) per scrivere, salvare e importare ricette di ogni tipo.
+Autore: rupi7800-blip · solo uso privato (vedi `LICENSE`).
+
+## Funzioni
+
+- **Ricette**: elenco con ricerca, categorie, preferite; scheda con porzioni ricalcolabili; editor con icona, foto, ingredienti, procedimento, note, tag e fonte.
+- **Importa**: file PDF, Word (.docx), Excel (.xlsx, .xls, .ods, .csv), JSON, Markdown, testo, anche più file insieme o trascinati; testo incollato. Ogni ricetta letta si controlla prima di salvarla; il file originale resta collegato alla ricetta.
+- **Cerca e chiedi all'IA**: ricerca nel ricettario e generatore di istruzioni da copiare in ChatGPT, Claude, Gemini, Copilot, Perplexity o Le Chat. Le istruzioni chiedono la risposta nel formato del Ricettario, che si reimporta con un clic. Anche ogni ricetta ha le sue istruzioni (varianti, dosi, sostituzioni, esigenze alimentari). L'app non si collega a nessuna IA e non usa chiavi.
+- **Cartella**: dove il browser lo permette (Chrome ed Edge da computer) l'app crea la cartella `Ricettario` con `ricette/` (.json e .md), `foto/`, `originali/`, `pdf/`, `backup/` (ultimi 10) e `da-importare/`. Altrove le ricette restano nella memoria interna dell'app.
+- **Backup**: tasto in alto; un file .json con ricette, foto, originali e preferite; ripristino con unione o sostituzione.
+- **PDF**: una ricetta, oppure il ricettario intero (copertina, indice, una ricetta per pagina).
 
 ## Struttura
 
 | File | Contenuto |
 |---|---|
-| `index.html` | interfaccia, viste, contenuti originali, motore abbinamenti, ricerca, profilo, quaderno |
-| `contenuti/*.js` | contenuti aggiunti nella versione 2 (ricette, autoproduzione, riciclo, bricolage, tisane, orto, risparmio). I contenuti originali restano in `index.html` e non sono modificati |
-| `js/mie-idee.js` | le idee e gli appunti dell'utente: editor con scelta dell'icona, importazione da testo/file/AI, esportazione |
-| `js/ai-providers.js`, `js/ai.js` | motore AI multi-servizio, stessa architettura di Garden Manager AI |
-| `vendor/anthropic-sdk.js` | SDK ufficiale Claude, caricato solo se si sceglie Claude |
+| `index.html` | interfaccia e logica dell'app |
+| `js/archivio.js` | memoria (IndexedDB), cartella sul dispositivo, backup |
+| `js/formati.js` | lettura dei file importati, riconoscimento delle ricette, formato Markdown |
+| `js/pdf-ricette.js` | creazione dei PDF |
+| `js/ia.js` | istruzioni da copiare nelle IA |
+| `contenuti/ricette-base.js` | 86 ricette di base (dal ricettario di Rimedia), in sola lettura |
+| `vendor/` | librerie di terze parti caricate solo quando servono (licenze in `vendor/licenze/`) |
 | `aggiornamenti.js`, `version.json` | avviso di nuova versione |
 
-## Rimedia AI
+## Formato Markdown delle ricette
 
-- Servizi: Google Gemini, Groq, OpenRouter, Hugging Face, Pollinations, Ollama, Mistral, Cerebras, DeepSeek, OpenAI, Claude, qualsiasi servizio compatibile OpenAI (anche un proxy lato server), Claude dell'app quando Rimedia è aperta dentro Claude.
-- Un servizio principale e servizi di riserva usati in automatico (quota esaurita, errore, servizio occupato).
-- Configurazione in `localStorage["rimedia_ai_v2"]`; la vecchia configurazione `rimedia_ai` viene convertita automaticamente e non viene cancellata.
-- Le chiavi restano nel dispositivo: non sono nel codice, non sono sincronizzate e non entrano nel backup.
-- Ogni scheda e ogni sezione ha "Chiedi a Rimedia AI": il contenuto della scheda e il profilo dell'utente vengono inviati automaticamente come contesto.
+```
+# Titolo
+Descrizione
 
-## Dati dell'utente
+- Categoria: Dolci
+- Porzioni: 4
+- Tempo: 45 min
+- Difficoltà: Facile
+- Tag: natale, nonna
+- Icona: 🍰
 
-`localStorage["rimedia"]` (e sincronizzazione quando l'app gira dentro Claude): dispensa, spesa, piano, quaderno (anche risposte AI), idee e appunti dell'utente (`mine`), profilo, cronologia e preferenze. Esportazione e importazione dal Profilo.
+## Ingredienti
+- farina | 200 g
+
+## Procedimento
+1. Primo passo
+
+## Note
+Consigli e varianti
+```
+
+Più ricette nello stesso testo si separano con una riga `---`.
+
+## Dati
+
+IndexedDB `ricettario` (ricette, foto, file originali, impostazioni). Al primo avvio le ricette scritte nella
+vecchia Rimedia (`localStorage["rimedia"]`) vengono importate; i vecchi dati non vengono cancellati e si possono
+scaricare da «Cartella, backup e PDF».
