@@ -1,7 +1,8 @@
 {
-  "version": "3.6.1",
+  "version": "3.6.2",
   "date": "23/12/2026",
   "notes": [
-    "Lista della spesa: nuovo pulsante «📝 Scarica testo» per salvarla in un file .txt (☐ da prendere, ☑ già presi)"
+    "«📋 Copia testo» nella ricetta e nella lista della spesa: testo semplice e ordinato da incollare in Note o in un messaggio",
+    "La ricetta copiata riporta le quantità per le persone scelte"
   ]
 }
