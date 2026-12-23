@@ -1,7 +1,8 @@
 {
-  "version": "3.5.1",
+  "version": "3.6.0",
   "date": "23/12/2026",
   "notes": [
-    "Lista della spesa: sposta i prodotti con le frecce ▲ ▼ oppure, da computer, trascinandoli con la maniglia ⠿"
+    "La lista della spesa segue le persone della ricetta: cambiando le porzioni le quantità degli ingredienti si aggiornano da sole",
+    "Le quantità corrette a mano vengono ricalcolate a partire dal tuo valore; i prodotti aggiunti a mano restano invariati; le persone della lista restano salvate"
   ]
 }

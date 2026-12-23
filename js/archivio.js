@@ -231,7 +231,7 @@
         if (b.impostazioni && modo === 'sostituisci') p = kvSet('impostazioni', b.impostazioni);
         if (b.spesa && typeof b.spesa === 'object') p = p.then(function () { return kvGet('spesa'); }).then(function (v) {
           // liste della spesa: solo voci valide; in unione si aggiungono quelle delle ricette che qui non ne hanno
-          var pul = {}; Object.keys(b.spesa).forEach(function (id) { var e = b.spesa[id]; if (e && Array.isArray(e.voci)) pul[id] = { voci: e.voci.filter(function (o) { return o && typeof o.n === 'string'; }).map(function (o) { return { n: o.n, q: String(o.q || ''), p: o.p ? 1 : 0 }; }) }; });
+          var pul = {}; Object.keys(b.spesa).forEach(function (id) { var e = b.spesa[id]; if (e && Array.isArray(e.voci)) { pul[id] = { voci: e.voci.filter(function (o) { return o && typeof o.n === 'string'; }).map(function (o) { var v = { n: o.n, q: String(o.q || ''), p: o.p ? 1 : 0 }; if (typeof o.qb === 'string' && +o.pb > 0) { v.qb = o.qb; v.pb = +o.pb; } return v; }) }; if (+e.pers > 0) pul[id].pers = +e.pers; } });
           return kvSet('spesa', modo === 'sostituisci' || !v ? pul : Object.assign({}, pul, v));
         });
         if (b.categorie && Array.isArray(b.categorie.lista)) p = p.then(function () { return kvGet('categorie'); }).then(function (v) {
