@@ -131,13 +131,13 @@
     });
   }
   // lista della spesa: un quadratino per prodotto (spuntato e barrato se già preso), quantità a destra
-  function spesa(r, voci) {
+  function spesa(r, voci, persone) {
     return jspdf().then(function (JsPDF) {
       var doc = new JsPDF({ unit: 'mm', format: 'a4' }), y = M;
       doc.setProperties({ title: t('Lista della spesa - ' + r.t), author: 'Ricettario di casa', creator: 'Ricettario di casa (rupi7800-blip)' });
       doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.setTextColor.apply(doc, VERDE); doc.text('Lista della spesa', M, y + 6); y += 13;
       doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(30, 30, 30);
-      doc.splitTextToSize(t('Per: ' + r.t), LARG).forEach(function (l) { doc.text(l, M, y + 4); y += 6; });
+      doc.splitTextToSize(t('Per: ' + r.t + (persone ? ' (' + persone + (persone === 1 ? ' persona)' : ' persone)') : '')), LARG).forEach(function (l) { doc.text(l, M, y + 4); y += 6; });
       doc.setFontSize(9.5); doc.setTextColor.apply(doc, GRIGIO);
       var presi = voci.filter(function (o) { return o.p; }).length;
       doc.text(new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) + '  ·  ' + voci.length + (voci.length === 1 ? ' prodotto' : ' prodotti') + (presi ? '  ·  ' + presi + ' già presi' : ''), M, y + 3); y += 9;
