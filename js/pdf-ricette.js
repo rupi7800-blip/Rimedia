@@ -144,7 +144,7 @@
       doc.setDrawColor(227, 219, 203); doc.setLineWidth(0.4); doc.line(M, y, W - M, y); y += 4;
       var h = 12 * 0.3528 * 1.55;
       voci.forEach(function (o) {
-        doc.setFontSize(12); var lin = doc.splitTextToSize(t(o.n), LARG - 58), alto = h * lin.length + 2.5;
+        doc.setFontSize(12); var lin = doc.splitTextToSize(t(o.n) || '(prodotto)', LARG - 58), qLin = o.q ? doc.splitTextToSize(t(o.q), 46) : [], alto = h * Math.max(lin.length, qLin.length, 1) + 2.5;
         if (y + alto > H - M - 8) { doc.addPage(); y = M; }
         var cy = y + h * 0.75 - 3.6;
         doc.setDrawColor(120, 120, 120); doc.setLineWidth(0.35); doc.rect(M + 1, cy, 4.2, 4.2);
@@ -154,7 +154,7 @@
           var yy = y + h * 0.75 + i * h; doc.text(l, M + 9, yy);
           if (o.p) { doc.setDrawColor.apply(doc, GRIGIO); doc.setLineWidth(0.3); doc.line(M + 9, yy - 1.3, M + 9 + doc.getTextWidth(l), yy - 1.3); }
         });
-        if (o.q) { doc.setTextColor.apply(doc, GRIGIO); doc.text(t(o.q), W - M, y + h * 0.75, { align: 'right', maxWidth: 46 }); }
+        if (qLin.length) { doc.setTextColor.apply(doc, GRIGIO); qLin.forEach(function (l, i) { doc.text(l, W - M, y + h * 0.75 + i * h, { align: 'right' }); }); }
         y += alto; doc.setDrawColor(239, 232, 218); doc.setLineWidth(0.2); doc.line(M + 9, y - 1.2, W - M, y - 1.2);
       });
       piedi(doc, 'Ricettario di casa - Lista della spesa');
