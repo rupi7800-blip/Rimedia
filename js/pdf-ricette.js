@@ -130,5 +130,36 @@
       });
     });
   }
-  window.PdfRicette = { ricetta: ricetta, ricettario: ricettario, testoPdf: t };
+  // lista della spesa: un quadratino per prodotto (spuntato e barrato se già preso), quantità a destra
+  function spesa(r, voci) {
+    return jspdf().then(function (JsPDF) {
+      var doc = new JsPDF({ unit: 'mm', format: 'a4' }), y = M;
+      doc.setProperties({ title: t('Lista della spesa - ' + r.t), author: 'Ricettario di casa', creator: 'Ricettario di casa (rupi7800-blip)' });
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.setTextColor.apply(doc, VERDE); doc.text('Lista della spesa', M, y + 6); y += 13;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(30, 30, 30);
+      doc.splitTextToSize(t('Per: ' + r.t), LARG).forEach(function (l) { doc.text(l, M, y + 4); y += 6; });
+      doc.setFontSize(9.5); doc.setTextColor.apply(doc, GRIGIO);
+      var presi = voci.filter(function (o) { return o.p; }).length;
+      doc.text(new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) + '  ·  ' + voci.length + (voci.length === 1 ? ' prodotto' : ' prodotti') + (presi ? '  ·  ' + presi + ' già presi' : ''), M, y + 3); y += 9;
+      doc.setDrawColor(227, 219, 203); doc.setLineWidth(0.4); doc.line(M, y, W - M, y); y += 4;
+      var h = 12 * 0.3528 * 1.55;
+      voci.forEach(function (o) {
+        doc.setFontSize(12); var lin = doc.splitTextToSize(t(o.n), LARG - 58), alto = h * lin.length + 2.5;
+        if (y + alto > H - M - 8) { doc.addPage(); y = M; }
+        var cy = y + h * 0.75 - 3.6;
+        doc.setDrawColor(120, 120, 120); doc.setLineWidth(0.35); doc.rect(M + 1, cy, 4.2, 4.2);
+        if (o.p) { doc.setDrawColor.apply(doc, VERDE); doc.setLineWidth(0.6); doc.line(M + 1.8, cy + 2.2, M + 2.9, cy + 3.4); doc.line(M + 2.9, cy + 3.4, M + 4.6, cy + 0.9); }
+        doc.setFont('helvetica', 'normal'); doc.setTextColor.apply(doc, o.p ? GRIGIO : [30, 30, 30]);
+        lin.forEach(function (l, i) {
+          var yy = y + h * 0.75 + i * h; doc.text(l, M + 9, yy);
+          if (o.p) { doc.setDrawColor.apply(doc, GRIGIO); doc.setLineWidth(0.3); doc.line(M + 9, yy - 1.3, M + 9 + doc.getTextWidth(l), yy - 1.3); }
+        });
+        if (o.q) { doc.setTextColor.apply(doc, GRIGIO); doc.text(t(o.q), W - M, y + h * 0.75, { align: 'right', maxWidth: 46 }); }
+        y += alto; doc.setDrawColor(239, 232, 218); doc.setLineWidth(0.2); doc.line(M + 9, y - 1.2, W - M, y - 1.2);
+      });
+      piedi(doc, 'Ricettario di casa - Lista della spesa');
+      return { blob: doc.output('blob'), nome: 'spesa-' + nomeFile(r.t) };
+    });
+  }
+  window.PdfRicette = { ricetta: ricetta, ricettario: ricettario, spesa: spesa, testoPdf: t };
 })();

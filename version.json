@@ -3,6 +3,7 @@
   "date": "23/12/2026",
   "notes": [
     "Spesa nelle ricette: selezionando «🛒 Spesa» si apre, nella stessa pagina, la lista dei prodotti da comprare da spuntare",
-    "La lista si può modificare: aggiungi o togli prodotti, cambia nomi e quantità; si può copiare o condividere e resta salvata finché la chiudi"
+    "La lista si può modificare: aggiungi o togli prodotti, cambia nomi e quantità; si può copiare o condividere e resta salvata finché la chiudi",
+    "PDF della lista della spesa, con quadratini da spuntare e i prodotti già presi barrati"
   ]
 }

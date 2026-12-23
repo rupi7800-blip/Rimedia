@@ -114,6 +114,8 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   check(sp1.join(',') === 'sfoglia|1 kg,ragù|750 g|preso,parmigiano reggiano|100 g,vino rosso|1 bottiglia,basilico|', 'lista modificata (quantità, nome, prodotto tolto, due aggiunti) e salvata dopo il ricaricamento: ' + sp1.join(', '));
   await p.click('[data-a="spesa-copia"]'); await p.waitForTimeout(200); const cl = await p.evaluate(() => navigator.clipboard.readText());
   check(/vino rosso — 1 bottiglia/.test(cl) && /sfoglia — 1 kg/.test(cl) && !/ragù/.test(cl), 'copia della lista: solo i prodotti ancora da prendere');
+  const fsp = await scaricaDa(() => p.click('[data-a="spesa-pdf"]')); const tsp = await testoPdf(fsp);
+  check(/^spesa-lasagne-della-domenica\.pdf$/.test(path.basename(fsp)) && /Lista della spesa/.test(tsp.t) && /Lasagne della domenica/.test(tsp.t) && /vino rosso/.test(tsp.t) && /1 bottiglia/.test(tsp.t) && /parmigiano reggiano/.test(tsp.t) && /ragù/.test(tsp.t) && /1 già presi/.test(tsp.t), 'PDF della lista della spesa scaricato (prodotti, quantità, già presi): ' + path.basename(fsp));
   await vai('ricette'); check(await p.$$eval('#lista .rc', x => x.some(a => /Lasagne della domenica/.test(a.textContent) && /🛒 spesa/.test(a.textContent))), 'nell\'elenco la ricetta mostra «🛒 spesa»');
   await vai('r/' + encodeURIComponent(lid)); await p.click('[data-a="spesa-ricrea"]'); await p.waitForTimeout(300);
   check(await p.$$eval('#spesa li', x => x.length) === 4, '«Ricrea dagli ingredienti» riporta la lista agli ingredienti');
