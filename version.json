@@ -1,8 +1,9 @@
 {
-  "version": "3.4.0",
-  "date": "22/12/2026",
+  "version": "3.5.0",
+  "date": "23/12/2026",
   "notes": [
-    "Ingredienti in un riquadro bianco, separato dal procedimento",
-    "Caselle da spuntare per ingredienti e passaggi mentre prepari la ricetta (restano finché la scheda è aperta); quadratini anche nel PDF"
+    "Spesa nelle ricette: selezionando «🛒 Spesa» si apre, nella stessa pagina, la lista dei prodotti da comprare da spuntare",
+    "La lista si può modificare: aggiungi o togli prodotti, cambia nomi e quantità; si può copiare o condividere e resta salvata finché la chiudi",
+    "PDF della lista della spesa, con quadratini da spuntare e i prodotti già presi barrati"
   ]
 }

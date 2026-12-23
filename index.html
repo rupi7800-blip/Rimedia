@@ -107,6 +107,11 @@ ol.steps{margin:0;padding-left:22px;display:grid;gap:8px}
 .spunta{display:flex;align-items:flex-start;gap:10px;cursor:pointer;flex:1;min-width:0}
 .spunta input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--sage);cursor:pointer}
 .fatto .nome,.fatto .q,.passo.fatto .testo{text-decoration:line-through;color:var(--muted)}
+/* sezione spesa nella scheda della ricetta */
+.spesabox{background:var(--sage-l);border:1px solid #CFDCC6;border-radius:var(--r);padding:10px 14px 12px;margin-top:14px}
+.spesabox h4.sez{margin-top:6px;color:var(--forest)}
+.spesabox .ing li{border-bottom-color:#CFDCC6}
+.btn.attivo{background:var(--sage-l);color:var(--forest);border:1px solid var(--sage)}
 ol.passi{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .passo .n{flex:none;font-weight:700;color:var(--forest);min-width:1.4em}
 .note{border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px;white-space:pre-wrap}
@@ -184,7 +189,7 @@ let MIE=[],PREF=new Set(),IMP={mostraBase:true,titolo:"Il mio ricettario di casa
 let filt={q:"",cat:"tutte",orig:"tutte",tags:[]};
 let CAT={lista:[],mappa:{}},CATED=null,ELENCO=[];
 let ED=null,PEND=[],FOTOURL={};
-async function carica(){MIE=await A.tutte();await caricaCategorie();PREF=new Set(await A.kvGet("preferite")||[]);IMP=Object.assign(IMP,await A.kvGet("impostazioni")||{});if(IMP.titolo==="Il mio Ricettario"||IMP.titolo==="Il mio quaderno di cucina")IMP.titolo="Il mio ricettario di casa";}
+async function carica(){MIE=await A.tutte();SPESA=Object.create(null);{const v=await A.kvGet("spesa")||{};Object.keys(v).forEach(id=>{if(v[id]&&Array.isArray(v[id].voci))SPESA[id]={voci:v[id].voci.filter(o=>o&&typeof o.n==="string").map(o=>({n:o.n,q:String(o.q||""),p:o.p?1:0}))};});}await caricaCategorie();PREF=new Set(await A.kvGet("preferite")||[]);IMP=Object.assign(IMP,await A.kvGet("impostazioni")||{});if(IMP.titolo==="Il mio Ricettario"||IMP.titolo==="Il mio quaderno di cucina")IMP.titolo="Il mio ricettario di casa";}
 const tutte=()=>MIE.slice().sort((a,b)=>(b.mod||0)-(a.mod||0)).concat(IMP.mostraBase?BASE:[]);
 const trova=id=>MIE.find(r=>r.id===id)||BASE.find(r=>r.id===id);
 /* ---------- categorie personalizzabili ---------- */
@@ -270,7 +275,7 @@ function ordina(l,ord){
 /* ---------- viste ---------- */
 const V={};
 function scheda(r){
-  return `<a class="rc" href="#r/${encodeURIComponent(r.id)}"><div class="em" data-foto="${esc(r.foto||"")}">${esc(r.e||"🍽️")}</div><div style="min-width:0"><h3>${esc(r.t)}</h3>${r.s?`<div class="sub">${esc(r.s.length>90?r.s.slice(0,88)+"…":r.s)}</div>`:""}<div class="meta">${`<span class="tag">${esc(iconaCat(catDi(r))+" "+catDi(r))}</span>`}${r.tempo?`<span class="tag">⏱ ${esc(r.tempo)}</span>`:""}${r.diff?`<span class="tag">${esc(r.diff)}</span>`:""}${r.base?"":'<span class="tag mia">✍️ mia</span>'}${r.allegato?'<span class="tag">📎</span>':""}</div></div>${PREF.has(r.id)?'<span class="star" aria-label="preferita">★</span>':""}</a>`;
+  return `<a class="rc" href="#r/${encodeURIComponent(r.id)}"><div class="em" data-foto="${esc(r.foto||"")}">${esc(r.e||"🍽️")}</div><div style="min-width:0"><h3>${esc(r.t)}</h3>${r.s?`<div class="sub">${esc(r.s.length>90?r.s.slice(0,88)+"…":r.s)}</div>`:""}<div class="meta">${`<span class="tag">${esc(iconaCat(catDi(r))+" "+catDi(r))}</span>`}${r.tempo?`<span class="tag">⏱ ${esc(r.tempo)}</span>`:""}${r.diff?`<span class="tag">${esc(r.diff)}</span>`:""}${r.base?"":'<span class="tag mia">✍️ mia</span>'}${r.allegato?'<span class="tag">📎</span>':""}${inSpesa(r.id)?'<span class="tag ok">🛒 spesa</span>':""}</div></div>${PREF.has(r.id)?'<span class="star" aria-label="preferita">★</span>':""}</a>`;
 }
 async function foto(){for(const el of document.querySelectorAll("[data-foto]")){const id=el.dataset.foto;if(!id)continue;const u=await fotoUrl({foto:id});if(u)el.innerHTML=`<img src="${u}" alt="">`;}}
 V.ricette=()=>{
@@ -311,6 +316,19 @@ let SPUNTE={};try{SPUNTE=JSON.parse(sessionStorage.getItem("spunte")||"{}")||{};
 const spuntato=(id,k)=>!!(SPUNTE[id]&&SPUNTE[id][k]);
 const haSpunte=id=>!!(SPUNTE[id]&&Object.keys(SPUNTE[id]).length);
 function salvaSpunte(){try{sessionStorage.setItem("spunte",JSON.stringify(SPUNTE));}catch(e){}}
+// spesa: per ogni ricetta selezionata una lista modificabile { voci:[{n,q,p}] } (p = preso),
+// creata dagli ingredienti con le porzioni scelte; resta salvata nell'archivio finché la chiudi
+let SPESA={};
+const inSpesa=id=>proprio(SPESA,id);
+const vociSpesa=id=>inSpesa(id)&&Array.isArray(SPESA[id].voci)?SPESA[id].voci:[];
+const salvaSpesa=()=>A.kvSet("spesa",SPESA);
+function fattoreSpesa(r){const p0=porzNum(r.porz);return p0&&SCALA[r.id]?SCALA[r.id]/p0:1;}
+function vociDaIngredienti(r){const k=fattoreSpesa(r);return (r.ing||[]).map(([n,q])=>({n:String(n),q:String(scalaQ(q,k)||""),p:0}));}
+function testoSpesa(r,soloMancanti){
+  const v=vociSpesa(r.id).filter(o=>!soloMancanti||!o.p);
+  return "Spesa per «"+r.t+"»\n"+v.map(o=>"☐ "+o.n+(o.q?" — "+o.q:"")).join("\n");
+}
+
 V.r=id=>{
   const r=trova(id);if(!r)return `<div class="empty">Ricetta non trovata. <a href="#ricette">Torna alle ricette</a></div>`;
   const p0=porzNum(r.porz),p=SCALA[id]||p0,k=p0?p/p0:1;
@@ -322,6 +340,7 @@ V.r=id=>{
   <div class="acts">
    ${r.base?`<button class="btn" data-a="copia-mod" data-id="${esc(id)}">✍️ Copia e modifica</button>`:`<a class="btn" href="#modifica/${encodeURIComponent(id)}">✏️ Modifica</a>`}
    <button class="btn sec" data-a="pref" data-id="${esc(id)}">${PREF.has(id)?"★ Preferita":"☆ Preferita"}</button>
+   <button class="btn sec ${inSpesa(id)?"attivo":""}" data-a="spesa" data-id="${esc(id)}" aria-pressed="${inSpesa(id)}">🛒 Spesa${inSpesa(id)?" ✓":""}</button>
    <button class="btn sec" data-a="pdf" data-id="${esc(id)}">📄 Scarica PDF</button>
    <a class="btn sec" href="#ia/${encodeURIComponent(id)}">🤖 Istruzioni per l'IA</a>
    <button class="btn sec" data-a="esporta-md" data-id="${esc(id)}">⬇️ .md</button>
@@ -330,6 +349,10 @@ V.r=id=>{
    ${r.base?"":`<button class="btn danger" data-a="elimina" data-id="${esc(id)}">🗑️ Elimina</button>`}
   </div>
   ${r.ing&&r.ing.length?`<div class="ingbox"><h4 class="sez">Ingredienti ${p0?`<span class="scal" style="margin-left:8px;vertical-align:middle"><button data-a="porz" data-id="${esc(id)}" data-v="-1" aria-label="Meno porzioni">−</button><b>${p} pers.</b><button data-a="porz" data-id="${esc(id)}" data-v="1" aria-label="Più porzioni">+</button></span>`:""}</h4><ul class="ing">${r.ing.map(([n,q],x)=>{const f=spuntato(id,"i"+x);return `<li class="${f?"fatto":""}"><label class="spunta"><input type="checkbox" data-a="spunta" data-id="${esc(id)}" data-k="i${x}" ${f?"checked":""} aria-label="Spunta ${esc(n)}"><span class="nome">${esc(n)}</span></label><span class="q">${esc(scalaQ(q,k))}</span></li>`;}).join("")}</ul>${haSpunte(id)?`<div class="acts" style="margin:6px 0 2px"><button class="btn sm sec" data-a="spunte-azzera" data-id="${esc(id)}">Togli tutte le spunte</button></div>`:""}</div>`:""}
+  ${inSpesa(id)?(()=>{const v=vociSpesa(id),np=v.filter(o=>o.p).length;return `<div class="spesabox" id="spesa"><h4 class="sez">🛒 Da comprare <span class="hint" style="text-transform:none;letter-spacing:0;font-weight:600" id="spesaConta">${np} di ${v.length} presi</span></h4><div class="hint">Spunta ciò che metti nel carrello. Puoi cambiare nomi e quantità, togliere ciò che hai già e aggiungere altri prodotti.</div>
+   <ul class="ing">${v.map((o,x)=>`<li class="${o.p?"fatto":""}" style="gap:8px"><input type="checkbox" data-a="spesa-flag" data-id="${esc(id)}" data-i="${x}" ${o.p?"checked":""} aria-label="Preso: ${esc(o.n)}" style="width:20px;height:20px;flex:none;accent-color:var(--sage)"><input class="inp nome" data-spesa-n="${x}" value="${esc(o.n)}" aria-label="Prodotto" style="flex:1;min-width:0;padding:6px 8px"><input class="inp q" data-spesa-q="${x}" value="${esc(o.q)}" aria-label="Quantità" placeholder="quantità" style="flex:0 0 96px;width:96px;padding:6px 8px;text-align:right"><button class="btn sm sec" data-a="spesa-togli" data-id="${esc(id)}" data-i="${x}" aria-label="Togli ${esc(o.n)}" style="padding:4px 9px">✕</button></li>`).join("")||'<li class="hint">La lista è vuota: aggiungi un prodotto qui sotto.</li>'}</ul>
+   <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input class="inp" id="spNome" placeholder="Aggiungi un prodotto…" style="min-width:0"><input class="inp" id="spQta" placeholder="quantità" style="flex:0 0 96px;width:96px;min-width:0"><button class="btn sm" data-a="spesa-aggiungi" data-id="${esc(id)}">Aggiungi</button></div>
+   <div class="acts"><button class="btn sm" data-a="spesa-copia" data-id="${esc(id)}">📋 Copia la lista</button><button class="btn sm sec" data-a="spesa-pdf" data-id="${esc(id)}" ${vociSpesa(id).length?"":"disabled"}>📄 Scarica PDF</button>${navigator.share?`<button class="btn sm sec" data-a="spesa-condividi" data-id="${esc(id)}">📤 Condividi</button>`:""}${np?`<button class="btn sm sec" data-a="spesa-azzera" data-id="${esc(id)}">Togli i flag</button>`:""}<button class="btn sm sec" data-a="spesa-ricrea" data-id="${esc(id)}">↺ Ricrea dagli ingredienti</button><button class="btn sm sec" data-a="spesa" data-id="${esc(id)}">Chiudi la spesa</button></div></div>`;})():""}
   ${r.st&&r.st.length?`<h4 class="sez">Procedimento</h4><ol class="passi">${r.st.map((t,x)=>{const f=spuntato(id,"p"+x);return `<li class="passo ${f?"fatto":""}"><label class="spunta"><input type="checkbox" data-a="spunta" data-id="${esc(id)}" data-k="p${x}" ${f?"checked":""}><span class="n">${x+1}.</span><span class="testo">${esc(t)}</span></label></li>`;}).join("")}</ol>`:""}
   ${r.note?`<h4 class="sez">Note</h4><div class="note info">${esc(r.note)}</div>`:""}
   ${r.fonte?`<p class="hint" style="margin-top:14px">Fonte: ${/^https?:\/\//.test(r.fonte)?`<a href="${esc(r.fonte)}" target="_blank" rel="noopener">${esc(r.fonte)}</a>`:esc(r.fonte)}</p>`:""}
@@ -527,6 +550,10 @@ function bind(v){
   document.querySelectorAll("[data-cat-nome]").forEach(el=>el.onchange=()=>rinominaCat(+el.dataset.catNome,el.value));
   const cn=$("#catNuova");if(cn)cn.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();document.querySelector('[data-a="cat-aggiungi"]').click();}};
   const ec=$("#e-cat");if(ec)ec.onchange=async()=>{if(ec.value!=="__nuova")return;const n=(prompt("Nome della nuova categoria:")||"").trim();if(n&&!nomeValido(n)){toast("Questo nome è riservato");ec.value=ED.r.cat?catDi(ED.r):"";return;}if(!n){ec.value=ED.r.cat?catDi(ED.r):"";return;}leggiEditor();if(!CAT.lista.some(x=>x.n.toLowerCase()===n.toLowerCase())){CAT.lista.push({n,e:"📁"});await salvaCategorie();}ED.r.cat=(CAT.lista.find(x=>x.n.toLowerCase()===n.toLowerCase())||{n}).n;render();toast("Categoria «"+ED.r.cat+"» aggiunta: puoi cambiarle icona in Categorie");};
+  const [vr,idr]=rotta();if(vr==="r"&&inSpesa(idr)){
+    let tSp=null;document.querySelectorAll("[data-spesa-n],[data-spesa-q]").forEach(el=>{el.oninput=()=>{clearTimeout(tSp);tSp=setTimeout(()=>{if(!el.isConnected)return;const v=vociSpesa(idr),x=+(el.dataset.spesaN??el.dataset.spesaQ),val=el.value.trim();if(!v[x])return;if(el.dataset.spesaN!=null){if(val)v[x].n=val;}else v[x].q=val;salvaSpesa();},400);};el.onchange=async()=>{clearTimeout(tSp);const v=vociSpesa(idr),x=+(el.dataset.spesaN??el.dataset.spesaQ);if(!v[x])return;const val=el.value.trim();if(el.dataset.spesaN!=null){if(!val){el.value=v[x].n;toast("Il nome non può essere vuoto: usa ✕ per togliere il prodotto");return;}v[x].n=val;}else v[x].q=val;await salvaSpesa();};});
+    ["#spNome","#spQta"].forEach(s=>{const i=$(s);if(i)i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();document.querySelector('[data-a="spesa-aggiungi"]').click();}};});
+  }
   const lq=$("#lq");if(lq)lq.oninput=e=>{filt.q=e.target.value;const pos=e.target.selectionStart;render();const n=$("#lq");n.focus();n.setSelectionRange(pos,pos);};
   const cf=$("#cForm");if(cf)cf.onsubmit=e=>{e.preventDefault();filt.q2=$("#cIn").value.trim();if(filt.q2&&!RIC.cosa){RIC.cosa=filt.q2;}render();};
   document.querySelectorAll("[data-ric]").forEach(el=>{const ev=el.tagName==="SELECT"||el.type==="checkbox"?"onchange":"oninput";el[ev]=()=>{RIC[el.dataset.ric]=el.type==="checkbox"?el.checked:el.value;const t=$("#i-testo");if(!RIC.modificato&&t){RIC.testo=promptRicerca();t.value=RIC.testo;}};});
@@ -561,13 +588,26 @@ document.addEventListener("click",async e=>{
   else if(a==="spunta"){const k=el.dataset.k;SPUNTE[id]=SPUNTE[id]||{};if(el.checked)SPUNTE[id][k]=1;else delete SPUNTE[id][k];if(!Object.keys(SPUNTE[id]).length)delete SPUNTE[id];salvaSpunte();
     el.closest("li").classList.toggle("fatto",el.checked);const az=document.querySelector('[data-a="spunte-azzera"]');if(!!az!==haSpunte(id)){render();const c=document.querySelector(`[data-a="spunta"][data-k="${k}"]`);if(c)c.focus();}}
   else if(a==="spunte-azzera"){delete SPUNTE[id];salvaSpunte();render();}
+  else if(a==="spesa"){if(inSpesa(id)){const mod=vociSpesa(id).length&&(vociSpesa(id).some(o=>o.p)||JSON.stringify(vociSpesa(id).map(o=>[o.n,o.q]))!==JSON.stringify(vociDaIngredienti(trova(id)).map(o=>[o.n,o.q])));if(mod&&!confirm("Chiudere la spesa? La lista e le spunte di questa ricetta verranno cancellate."))return;delete SPESA[id];await salvaSpesa();render();}
+    else{SPESA[id]={voci:vociDaIngredienti(trova(id))};await salvaSpesa();render();const sb=$("#spesa");if(sb)sb.scrollIntoView({behavior:"smooth",block:"nearest"});toast("Spesa aperta: modifica la lista e spunta ciò che compri");}}
+  else if(a==="spesa-flag"){const x=+el.dataset.i,v=vociSpesa(id);if(!v[x])return;v[x].p=el.checked?1:0;await salvaSpesa();el.closest("li").classList.toggle("fatto",el.checked);
+    const np=v.filter(o=>o.p).length,c=$("#spesaConta");if(c)c.textContent=np+" di "+v.length+" presi";
+    if(!!document.querySelector('[data-a="spesa-azzera"]')!==!!np){render();const cb=document.querySelector(`[data-a="spesa-flag"][data-i="${x}"]`);if(cb)cb.focus();}
+    if(np&&np===v.length)toast("Hai preso tutto 👍");}
+  else if(a==="spesa-togli"){const x=+el.dataset.i,v=vociSpesa(id);if(!v[x])return;v.splice(x,1);render();await salvaSpesa();}
+  else if(a==="spesa-aggiungi"){const n=($("#spNome").value||"").trim(),q=($("#spQta").value||"").trim();if(!n){toast("Scrivi il prodotto da aggiungere");$("#spNome").focus();return;}vociSpesa(id).push({n,q,p:0});await salvaSpesa();render();const ni=$("#spNome");if(ni)ni.focus();}
+  else if(a==="spesa-azzera"){vociSpesa(id).forEach(o=>o.p=0);await salvaSpesa();render();}
+  else if(a==="spesa-ricrea"){if(!confirm("Ricreare la lista dagli ingredienti della ricetta? Le modifiche fatte alla lista andranno perse."))return;SPESA[id]={voci:vociDaIngredienti(trova(id))};await salvaSpesa();render();toast("Lista ricreata dagli ingredienti");}
+  else if(a==="spesa-pdf"){const r=trova(id),v=vociSpesa(id);if(!v.length){toast("La lista è vuota");return;}toast("Creo il PDF della spesa…");const x=await PdfRicette.spesa(r,v);scarica(x.blob,x.nome);const dove=await A.scriviIn("pdf",x.nome,x.blob).catch(()=>null);toast(dove?"PDF della spesa scaricato e salvato in "+dove:"PDF della spesa scaricato",3500);}
+  else if(a==="spesa-copia"){const r=trova(id),np=vociSpesa(id).filter(o=>o.p).length;const ok=await copia(testoSpesa(r,np>0));toast(ok?(np?"Copiati i prodotti ancora da prendere":"Lista della spesa copiata"):"Copia non riuscita");}
+  else if(a==="spesa-condividi"){const r=trova(id);const v=vociSpesa(id),tutto=v.length&&v.every(o=>o.p);try{await navigator.share({title:"Spesa: "+r.t,text:testoSpesa(r,!tutto)});}catch(err){if(err&&err.name!=="AbortError")toast("Condivisione non riuscita");}}
   else if(a==="porz"){const r=trova(id),p0=porzNum(r.porz);SCALA[id]=Math.max(1,(SCALA[id]||p0)+(+el.dataset.v));render();}
   else if(a==="copia-mod"){const r=trova(id),c=JSON.parse(JSON.stringify(r));delete c.id;delete c.base;c.note=(c.note?c.note+"\n":"")+"Copiata dal ricettario di base.";ED={id:null,r:nuovaBozza(c),incolla:"",keep:true};location.hash="nuova";}
   else if(a==="pdf"){toast("Creo il PDF…");const r=trova(id),x=await PdfRicette.ricetta(conCat(r));scarica(x.blob,x.nome);const dove=await A.scriviIn("pdf",x.nome,x.blob).catch(()=>null);toast(dove?"PDF scaricato e salvato in "+dove:"PDF scaricato",3500);}
   else if(a==="esporta-md"){const r=trova(id);scarica(new Blob([F.inMarkdown(conCat(r))],{type:"text/markdown"}),A.slug(r.t)+".md");}
   else if(a==="copia-testo"){const ok=await copia(F.inMarkdown(conCat(trova(id))));toast(ok?"Ricetta copiata":"Copia non riuscita");}
   else if(a==="originale"){const r=trova(id),b=await A.fileGet(r.allegato.id);if(!b){toast("File originale non trovato");return;}const u=URL.createObjectURL(b);if(/pdf|image|text/.test(b.type||r.allegato.tipo))window.open(u,"_blank");else scarica(b,r.allegato.nome);}
-  else if(a==="elimina"){const r=trova(id);if(!confirm("Eliminare «"+r.t+"»? Non si può annullare (se hai un backup puoi recuperarla)."))return;await A.elimina(id);PREF.delete(id);await A.kvSet("preferite",[...PREF]);await carica();toast("Ricetta eliminata");location.hash="ricette";}
+  else if(a==="elimina"){const r=trova(id);if(!confirm("Eliminare «"+r.t+"»? Non si può annullare (se hai un backup puoi recuperarla)."))return;await A.elimina(id);if(inSpesa(id)){delete SPESA[id];await salvaSpesa();}PREF.delete(id);await A.kvSet("preferite",[...PREF]);await carica();toast("Ricetta eliminata");location.hash="ricette";}
   else if(a==="e-icona"){ED.r.e=el.dataset.v;$("#eIcona").textContent=el.dataset.v;document.querySelectorAll('[data-a="e-icona"]').forEach(b=>b.classList.toggle("on",b===el));}
   else if(a==="e-compila"){leggiEditor();if(!ED.incolla.trim()){toast("Incolla prima un testo");return;}const p=F.daTesto(F.dividi(ED.incolla)[0]||"");Object.keys(p).forEach(k=>{const v=p[k];if(v&&(!Array.isArray(v)||v.length)&&!(k==="t"&&v==="Ricetta importata"))ED.r[k]=v;});render();toast("Campi compilati: controllali");}
   else if(a==="e-togli-foto"){leggiEditor();ED.fotoBlob=null;ED.togliFoto=true;render();}
@@ -627,6 +667,6 @@ async function migraRimedia(forza){
   render();
 })();
 </script>
-<script src="aggiornamenti.js" data-version="3.4.0"></script>
+<script src="aggiornamenti.js" data-version="3.5.0"></script>
 </body>
 </html>
