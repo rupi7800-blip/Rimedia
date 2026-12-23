@@ -346,7 +346,7 @@ function vociDaIngredienti(r){const k=fattoreSpesa(r),p0=porzNum(r.porz);return 
 function fileTestoSpesa(r){
   const v=vociSpesa(r.id),pe=inSpesa(r.id)&&SPESA[r.id].pers,np=v.filter(o=>o.p).length;
   return ["LISTA DELLA SPESA","Per: "+r.t+(pe?" ("+pe+(pe===1?" persona)":" persone)"):""),new Date().toLocaleDateString("it-IT",{day:"numeric",month:"long",year:"numeric"})+" · "+v.length+(v.length===1?" prodotto":" prodotti")+(np?" · "+np+" già presi":""),"",
-    ...v.map(o=>(o.p?"☑ ":"☐ ")+o.n+(o.q?" — "+o.q:"")),"","Ricettario di casa"].join("\r\n")+"\r\n";
+    ...v.map(o=>{const r1=t=>String(t).replace(/\s*[\r\n]+\s*/g," ");return (o.p?"☑ ":"☐ ")+r1(o.n)+(o.q?" — "+r1(o.q):"");}),"","Ricettario di casa"].join("\r\n")+"\r\n";
 }
 function testoSpesa(r,soloMancanti){
   const v=vociSpesa(r.id).filter(o=>!soloMancanti||!o.p);
