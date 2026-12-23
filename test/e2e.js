@@ -102,7 +102,7 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   check(await p.$('#spesa') === null, 'sezione spesa chiusa finché non la selezioni');
   await p.click('[data-a="spesa"]'); await p.waitForSelector('#spesa');
   const sp0 = await p.evaluate(() => [...document.querySelectorAll('#spesa li')].map(li => li.querySelector('.nome').value + '|' + li.querySelector('.q').value));
-  check(sp0.length === 4 && sp0[0] === 'sfoglia|750 g' && await p.$eval('[data-a="spesa"]', e => e.getAttribute('aria-pressed') === 'true'), 'selezionando «Spesa» si apre nella stessa pagina la lista con gli ingredienti (porzioni scelte): ' + sp0.join(', '));
+  check(sp0.length === 4 && sp0[0] === 'sfoglia|625 g' && await p.$eval('.scal b', e => e.textContent) === '5 pers.' && await p.$eval('[data-a="spesa"]', e => e.getAttribute('aria-pressed') === 'true'), 'selezionando «Spesa» si apre nella stessa pagina la lista con gli ingredienti (porzioni scelte, 5 persone): ' + sp0.join(', '));
   await p.click('#spesa [data-a="spesa-flag"][data-i="1"]'); await p.waitForTimeout(200);
   check(await p.evaluate(() => document.querySelector('#spesa [data-i="1"]').closest('li').classList.contains('fatto') && document.querySelector('#spesaConta').textContent === '1 di 4 presi'), 'prodotto flaggato come preso (barrato e conteggio)');
   await p.fill('#spesa [data-spesa-q="0"]', '1 kg'); await p.press('#spesa [data-spesa-q="0"]', 'Tab'); await p.fill('#spesa [data-spesa-n="3"]', 'parmigiano reggiano'); await p.press('#spesa [data-spesa-n="3"]', 'Tab'); await p.waitForTimeout(200);
@@ -111,7 +111,7 @@ fs.writeFileSync(F('ricette.xlsx'), XLSX.write(wb, { type: 'buffer', bookType: '
   await p.fill('#spNome', 'basilico'); await p.press('#spNome', 'Enter'); await p.waitForTimeout(200);
   await p.reload(); await p.waitForSelector('#spesa');
   const sp1 = await p.evaluate(() => [...document.querySelectorAll('#spesa li')].map(li => li.querySelector('.nome').value + '|' + li.querySelector('.q').value + (li.classList.contains('fatto') ? '|preso' : '')));
-  check(sp1.join(',') === 'sfoglia|1 kg,ragù|900 g|preso,parmigiano reggiano|120 g,vino rosso|1 bottiglia,basilico|', 'lista modificata (quantità, nome, prodotto tolto, due aggiunti) e salvata dopo il ricaricamento: ' + sp1.join(', '));
+  check(sp1.join(',') === 'sfoglia|1 kg,ragù|750 g|preso,parmigiano reggiano|100 g,vino rosso|1 bottiglia,basilico|', 'lista modificata (quantità, nome, prodotto tolto, due aggiunti) e salvata dopo il ricaricamento: ' + sp1.join(', '));
   await p.click('[data-a="spesa-copia"]'); await p.waitForTimeout(200); const cl = await p.evaluate(() => navigator.clipboard.readText());
   check(/vino rosso — 1 bottiglia/.test(cl) && /sfoglia — 1 kg/.test(cl) && !/ragù/.test(cl), 'copia della lista: solo i prodotti ancora da prendere');
   await vai('ricette'); check(await p.$$eval('#lista .rc', x => x.some(a => /Lasagne della domenica/.test(a.textContent) && /🛒 spesa/.test(a.textContent))), 'nell\'elenco la ricetta mostra «🛒 spesa»');

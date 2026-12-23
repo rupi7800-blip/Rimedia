@@ -176,12 +176,12 @@
   function blobInDataUrl(b) { return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { res(null); }; fr.readAsDataURL(b); }); }
   function dataUrlInBlob(u) { return fetch(u).then(function (r) { return r.blob(); }); }
   function creaBackup() {
-    return Promise.all([tutte(), kvGet('impostazioni'), kvGet('preferite'), kvGet('categorie')]).then(function (x) {
+    return Promise.all([tutte(), kvGet('impostazioni'), kvGet('preferite'), kvGet('categorie'), kvGet('spesa')]).then(function (x) {
       var ricette = x[0], file = {};
       var ids = []; ricette.forEach(function (r) { if (r.foto) ids.push(r.foto); if (r.allegato) ids.push(r.allegato.id); });
       return ids.reduce(function (p, id) { return p.then(function () { return fileGet(id).then(function (b) { if (b) return blobInDataUrl(b).then(function (u) { if (u) file[id] = u; }); }); }); }, Promise.resolve())
         .then(function () {
-          return { app: 'Ricettario di casa', tipo: 'backup', versione: 1, data: new Date().toISOString(), autore: 'rupi7800-blip', ricette: ricette.map(function (r) { var c = Object.assign({}, r); delete c._nomeFile; return c; }), file: file, impostazioni: x[1] || {}, preferite: x[2] || [], categorie: x[3] || null };
+          return { app: 'Ricettario di casa', tipo: 'backup', versione: 1, data: new Date().toISOString(), autore: 'rupi7800-blip', ricette: ricette.map(function (r) { var c = Object.assign({}, r); delete c._nomeFile; return c; }), file: file, impostazioni: x[1] || {}, preferite: x[2] || [], categorie: x[3] || null, spesa: x[4] || {} };
         });
     });
   }
@@ -229,6 +229,11 @@
       }).then(function (n) {
         var p = Promise.resolve();
         if (b.impostazioni && modo === 'sostituisci') p = kvSet('impostazioni', b.impostazioni);
+        if (b.spesa && typeof b.spesa === 'object') p = p.then(function () { return kvGet('spesa'); }).then(function (v) {
+          // liste della spesa: solo voci valide; in unione si aggiungono quelle delle ricette che qui non ne hanno
+          var pul = {}; Object.keys(b.spesa).forEach(function (id) { var e = b.spesa[id]; if (e && Array.isArray(e.voci)) pul[id] = { voci: e.voci.filter(function (o) { return o && typeof o.n === 'string'; }).map(function (o) { return { n: o.n, q: String(o.q || ''), p: o.p ? 1 : 0 }; }) }; });
+          return kvSet('spesa', modo === 'sostituisci' || !v ? pul : Object.assign({}, pul, v));
+        });
         if (b.categorie && Array.isArray(b.categorie.lista)) p = p.then(function () { return kvGet('categorie'); }).then(function (v) {
           // solo voci valide: nome testuale non vuoto, icona testuale; mappa solo testo → testo
           var lista = b.categorie.lista.filter(function (c) { return c && typeof c.n === 'string' && c.n.trim(); }).map(function (c) { return { n: c.n.trim(), e: typeof c.e === 'string' && c.e ? c.e : '📁' }; });
