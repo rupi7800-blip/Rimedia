@@ -1,8 +1,7 @@
 {
-  "version": "3.6.0",
+  "version": "3.6.1",
   "date": "23/12/2026",
   "notes": [
-    "La lista della spesa segue le persone della ricetta: cambiando le porzioni le quantità degli ingredienti si aggiornano da sole",
-    "Le quantità corrette a mano vengono ricalcolate a partire dal tuo valore; i prodotti aggiunti a mano restano invariati; le persone della lista restano salvate"
+    "Lista della spesa: nuovo pulsante «📝 Scarica testo» per salvarla in un file .txt (☐ da prendere, ☑ già presi)"
   ]
 }
